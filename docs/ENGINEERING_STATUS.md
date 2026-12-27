@@ -28,6 +28,7 @@ The generated EXE is a Windows x64 PE32+ GUI executable. Build success proves co
 - Tool resolution restricted to paths inside the application directory and an explicit manifest.
 - SHA-256 verification before a host utility is allowed to run.
 - Local activity entries for probe start and completion.
+- Strict ADB/Fastboot output parsers with an xUnit test project covering authorized/offline/unauthorized rows and noisy Fastboot output.
 - Windows x64 self-contained single-file build workflow.
 
 ## Deliberately not implemented
@@ -40,6 +41,8 @@ The generated EXE is a Windows x64 PE32+ GUI executable. Build success proves co
 - No physical-device tests, Windows DPI matrix tests or runtime UI tests are claimed.
 
 ## Next validation gates
+
+The parser unit tests are now part of the Windows CI gate. The current test suite covers output classification only; it does not yet test real USB devices or tool execution.
 
 1. Run the EXE on a clean Windows x64 machine and inspect first-launch behavior.
 2. Validate layout at 800×600, 1280×720, 1920×1080 and common 100%–200% DPI settings.
