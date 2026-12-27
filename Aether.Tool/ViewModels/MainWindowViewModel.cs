@@ -20,22 +20,22 @@ public sealed class MainWindowViewModel : ObservableObject
     public MainWindowViewModel(DeviceProbeService deviceProbeService)
     {
         _deviceProbeService = deviceProbeService;
-        NavigationItems =
-        [
+        NavigationItems = new ObservableCollection<NavigationItem>
+        {
             new("home", "⌂", "首页概览", "设备连接状态、协议工具状态与最近活动。"),
             new("device", "▣", "设备管理", "ADB 设备枚举与只读连接诊断。"),
             new("fastboot", "⌘", "Fastboot / FB", "Fastboot 环境识别与连接状态查看。"),
-            new("edl", "▤", "Qualcomm EDL / 9008", "9008 工作区规划；真实 EDL 后端尚未接入。"),
+            new("edl", "▤", "Qualcomm EDL / 9008", "9000 工作区规划；真实 EDL 后端尚未接入。"),
             new("backup", "▧", "备份与历史", "备份索引、校验信息与操作记录。"),
             new("settings", "⚙", "设置", "工具包状态、显示选项与应用信息。")
-        ];
+        };
 
         SelectedNavigationItem = NavigationItems[0];
-        Logs =
-        [
-            new LogEntry(DateTime.Now.ToString("HH:mm:ss"), "INFO", "AETHER TOOL v0.3.0 已启动。"),
-            new LogEntry(DateTime.Now.ToString("HH:mm:ss"), "INFO", "当前版本仅执行只读设备枚举。")
-        ];
+        Logs = new ObservableCollection<LogEntry>
+        {
+            new(DateTime.Now.ToString("HH:mm:ss"), "INFO", "AETHER TOOL v0.3.0 已启动。"),
+            new(DateTime.Now.ToString("HH:mm:ss"), "INFO", "当前版本仅执行只读设备枚举。")
+        };
 
         RefreshDevicesCommand = new AsyncRelayCommand(RefreshDevicesAsync, () => !IsProbing);
         AddLog("INFO", "工具清单已加载；当前预览未附带 ADB / Fastboot 二进制。");
