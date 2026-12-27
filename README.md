@@ -7,16 +7,16 @@ A Windows desktop workbench for Android device engineering and maintenance. AETH
 
 ## v0.3.0 Windows x64 Preview
 
-**Latest verified CI build: Run #44 passed**
+**Latest verified CI build: Run #52 passed**
 
 - Target: Windows x64
 - UI: .NET 10 / WPF
 - Packaging: self-contained, single-file EXE
-- Build: [GitHub Actions run #44](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52189748916)
-- Artifact: `AETHER-TOOL-Windows-x64-preview` (Artifact ID `18007781656`)
-- Published EXE SHA-256: `280120cb0d657f90e9c45783cbba0c0e377a57716138916bc8896223df520b23`
+- Build: [GitHub Actions run #52](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52190352653)
+- Artifact: `AETHER-TOOL-Windows-x64-preview` (Artifact ID `18007747226`)
+- Published EXE SHA-256: `67187d461a4ce09ea87288eaa185de239cae5cb62cb8ed3f3a928e2d506024db`
 
-The run completed source audit, restore, build, xUnit tests, publish, checksum generation and artifact upload. The downloaded artifact checksum was verified. The latest workspace UI changes are newer than Run #44 and are awaiting CI validation.
+The run completed source audit, restore, build, xUnit tests, publish, checksum generation and artifact upload. The downloaded ZIP digest and EXE SHA-256 were both verified. The preview archive contains no PDB debug-symbol file.
 
 ## Current workspaces
 
@@ -27,7 +27,7 @@ The run completed source audit, restore, build, xUnit tests, publish, checksum g
 5. Backup & history
 6. Settings
 
-The UI source now contains separate content surfaces for all six workspaces rather than reusing the Home dashboard. This navigation/content change is awaiting the next CI validation. The Home page includes connection status cards, a read-only device probe action and recent activity entries.
+The UI contains separate content surfaces for all six workspaces rather than reusing the Home dashboard. Run #52 compiled and validated this change. The Home page includes connection status cards, a read-only device probe action and recent activity entries.
 
 ## Implemented
 
@@ -58,7 +58,7 @@ On Windows x64 with the .NET 10 SDK:
 ```powershell
 dotnet restore .\Aether.Tool.sln
 dotnet build .\Aether.Tool.sln -c Release --no-restore
-dotnet publish .\Aether.Tool\Aether.Tool.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o .\artifacts\preview
+dotnet publish .\Aether.Tool\Aether.Tool.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o .\artifacts\preview
 ```
 
 ## Product principles
