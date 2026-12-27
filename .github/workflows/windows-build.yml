@@ -42,6 +42,9 @@ jobs:
       - name: Build
         run: dotnet build .\Aether.Tool.sln -c Release --no-restore
 
+      - name: Run unit tests
+        run: dotnet test .\Aether.Tool.sln -c Release --no-build
+
       - name: Publish self-contained single-file preview
         run: dotnet publish .\Aether.Tool\Aether.Tool.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o .\artifacts\preview
 
