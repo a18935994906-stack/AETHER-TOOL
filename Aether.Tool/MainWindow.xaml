@@ -130,75 +130,191 @@
                 </Grid>
             </Border>
 
-            <Grid Grid.Row="2">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                </Grid.RowDefinitions>
-                <UniformGrid Grid.Row="0" Columns="3" Margin="0,0,0,16">
-                    <Border Style="{StaticResource PanelStyle}" Margin="0,0,8,0">
-                        <StackPanel>
-                            <TextBlock Text="ADB · ANDROID DEBUG BRIDGE" FontSize="9" Opacity="0.5"/>
-                            <TextBlock Text="{Binding AdbStatus}" FontSize="13" FontWeight="SemiBold" Margin="0,10,0,3" TextWrapping="Wrap"/>
-                            <TextBlock Text="只读设备枚举" FontSize="10" Opacity="0.48"/>
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource PanelStyle}" Margin="4,0">
-                        <StackPanel>
-                            <TextBlock Text="FASTBOOT / FB" FontSize="9" Opacity="0.5"/>
-                            <TextBlock Text="{Binding FastbootStatus}" FontSize="13" FontWeight="SemiBold" Margin="0,10,0,3" TextWrapping="Wrap"/>
-                            <TextBlock Text="只读设备枚举" FontSize="10" Opacity="0.48"/>
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource PanelStyle}" Margin="8,0,0,0">
-                        <StackPanel>
-                            <TextBlock Text="QUALCOMM EDL / 9008" FontSize="9" Opacity="0.5"/>
-                            <TextBlock Text="{Binding EdlStatus}" FontSize="13" FontWeight="SemiBold" Margin="0,10,0,3" TextWrapping="Wrap"/>
-                            <TextBlock Text="后端尚未接入" FontSize="10" Opacity="0.48"/>
-                        </StackPanel>
-                    </Border>
-                </UniformGrid>
+            <ContentControl Grid.Row="2" Content="{Binding SelectedNavigationItem.Id}">
+                <ContentControl.ContentTemplate>
+                    <DataTemplate>
+                        <Grid>
+                            <Grid x:Name="HomeWorkspace" Visibility="Collapsed">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <UniformGrid Grid.Row="0" Columns="3" Margin="0,0,0,16">
+                                    <Border Style="{StaticResource PanelStyle}" Margin="0,0,8,0">
+                                        <StackPanel>
+                                            <TextBlock Text="ADB · ANDROID DEBUG BRIDGE" FontSize="9" Opacity="0.5"/>
+                                            <TextBlock Text="{Binding DataContext.AdbStatus, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="13" FontWeight="SemiBold" Margin="0,10,0,3" TextWrapping="Wrap"/>
+                                            <TextBlock Text="只读设备枚举" FontSize="10" Opacity="0.48"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Style="{StaticResource PanelStyle}" Margin="4,0">
+                                        <StackPanel>
+                                            <TextBlock Text="FASTBOOT / FB" FontSize="9" Opacity="0.5"/>
+                                            <TextBlock Text="{Binding DataContext.FastbootStatus, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="13" FontWeight="SemiBold" Margin="0,10,0,3" TextWrapping="Wrap"/>
+                                            <TextBlock Text="只读设备枚举" FontSize="10" Opacity="0.48"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Style="{StaticResource PanelStyle}" Margin="8,0,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="QUALCOMM EDL / 9008" FontSize="9" Opacity="0.5"/>
+                                            <TextBlock Text="{Binding DataContext.EdlStatus, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="13" FontWeight="SemiBold" Margin="0,10,0,3" TextWrapping="Wrap"/>
+                                            <TextBlock Text="后端尚未接入" FontSize="10" Opacity="0.48"/>
+                                        </StackPanel>
+                                    </Border>
+                                </UniformGrid>
+                                <Grid Grid.Row="1">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="1.05*"/>
+                                        <ColumnDefinition Width="0.95*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Style="{StaticResource PanelStyle}" Margin="0,0,8,0">
+                                        <StackPanel>
+                                            <TextBlock Text="设备探测说明" FontSize="16" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding DataContext.ProbeDetails, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,18" Opacity="0.78"/>
+                                            <Separator Background="#304052" Margin="0,0,0,14"/>
+                                            <TextBlock Text="安全边界" FontSize="11" FontWeight="SemiBold" Foreground="#9CCAF4"/>
+                                            <TextBlock Text="当前预览仅执行工具校验与设备枚举，不会刷写、擦除、修改分区或重启设备。" FontSize="12" TextWrapping="Wrap" Margin="0,7,0,0" Opacity="0.78"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="1" Style="{StaticResource PanelStyle}" Margin="8,0,0,0">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Top" Text="最近活动 ACTIVITY" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                                            <DataGrid ItemsSource="{Binding DataContext.Logs, RelativeSource={RelativeSource AncestorType=Window}}" AutoGenerateColumns="False"
+                                                      IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column"
+                                                      GridLinesVisibility="None" Background="Transparent" Foreground="#D9E3F0"
+                                                      RowBackground="#192230" AlternatingRowBackground="#1D2938"
+                                                      BorderThickness="0" FontSize="10" CanUserResizeColumns="True">
+                                                <DataGrid.Columns>
+                                                    <DataGridTextColumn Header="时间" Binding="{Binding Time}" Width="58"/>
+                                                    <DataGridTextColumn Header="级别" Binding="{Binding Level}" Width="55"/>
+                                                    <DataGridTextColumn Header="消息" Binding="{Binding Message}" Width="*"/>
+                                                </DataGrid.Columns>
+                                            </DataGrid>
+                                        </DockPanel>
+                                    </Border>
+                                </Grid>
+                            </Grid>
 
-                <Grid Grid.Row="1">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="1.05*"/>
-                        <ColumnDefinition Width="0.95*"/>
-                    </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" Style="{StaticResource PanelStyle}" Margin="0,0,8,0">
-                        <DockPanel>
-                            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
-                                <TextBlock Text="工作区状态" FontSize="16" FontWeight="SemiBold"/>
-                                <TextBlock Text="{Binding CurrentPageStatus, StringFormat='当前工作区：{0}'}" FontSize="10" Opacity="0.5" Margin="0,5,0,0"/>
-                            </StackPanel>
-                            <StackPanel>
-                                <TextBlock Text="探测说明" FontSize="11" FontWeight="SemiBold" Foreground="#9CCAF4"/>
-                                <TextBlock Text="{Binding ProbeDetails}" FontSize="12" TextWrapping="Wrap" Margin="0,7,0,18" Opacity="0.78"/>
-                                <Separator Background="#304052" Margin="0,0,0,14"/>
-                                <TextBlock Text="安全边界" FontSize="11" FontWeight="SemiBold" Foreground="#9CCAF4"/>
-                                <TextBlock Text="当前预览仅进行工具完整性校验与设备枚举。刷写、擦除、分区修改、重启等设备变更操作均未开放。" FontSize="12" TextWrapping="Wrap" Margin="0,7,0,0" Opacity="0.78"/>
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
+                            <Grid x:Name="DeviceWorkspace" Visibility="Collapsed">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Style="{StaticResource PanelStyle}" Margin="0,0,8,0">
+                                    <StackPanel>
+                                        <TextBlock Text="ADB 设备管理" FontSize="17" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding DataContext.AdbStatus, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="14" Foreground="#9CCAF4" Margin="0,12,0,8" TextWrapping="Wrap"/>
+                                        <TextBlock Text="当前支持：通过已校验的 adb devices -l 枚举授权设备。" FontSize="12" TextWrapping="Wrap" Opacity="0.75"/>
+                                        <TextBlock Text="尚未开放：文件传输、Shell 会话、应用管理和设备变更操作。" FontSize="12" TextWrapping="Wrap" Opacity="0.58" Margin="0,12,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="1" Style="{StaticResource PanelStyle}" Margin="8,0,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="连接诊断" FontSize="17" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding DataContext.ProbeDetails, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="12" TextWrapping="Wrap" Margin="0,12,0,10" Opacity="0.78"/>
+                                        <TextBlock Text="设备未显示时，请检查 USB 数据线、设备授权状态及 Windows 驱动。驱动由用户自行安装。" FontSize="12" TextWrapping="Wrap" Opacity="0.65"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
 
-                    <Border Grid.Column="1" Style="{StaticResource PanelStyle}" Margin="8,0,0,0">
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Top" Text="最近活动 ACTIVITY" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12"/>
-                            <DataGrid ItemsSource="{Binding Logs}" AutoGenerateColumns="False"
-                                      IsReadOnly="True" CanUserAddRows="False"
-                                      HeadersVisibility="Column" GridLinesVisibility="None"
-                                      Background="Transparent" Foreground="#D9E3F0"
-                                      RowBackground="#192230" AlternatingRowBackground="#1D2938"
-                                      BorderThickness="0" FontSize="10">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="时间" Binding="{Binding Time}" Width="58"/>
-                                    <DataGridTextColumn Header="级别" Binding="{Binding Level}" Width="55"/>
-                                    <DataGridTextColumn Header="消息" Binding="{Binding Message}" Width="*"/>
-                                </DataGrid.Columns>
-                            </DataGrid>
-                        </DockPanel>
-                    </Border>
-                </Grid>
-            </Grid>
+                            <Grid x:Name="FastbootWorkspace" Visibility="Collapsed">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Style="{StaticResource PanelStyle}" Margin="0,0,8,0">
+                                    <StackPanel>
+                                        <TextBlock Text="Fastboot 环境识别" FontSize="17" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding DataContext.FastbootStatus, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="14" Foreground="#9CCAF4" Margin="0,12,0,8" TextWrapping="Wrap"/>
+                                        <TextBlock Text="当前仅支持只读设备枚举，不会向设备发送刷写或重启命令。" FontSize="12" TextWrapping="Wrap" Opacity="0.75"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="1" Style="{StaticResource PanelStyle}" Margin="8,0,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="功能开放状态" FontSize="17" FontWeight="SemiBold"/>
+                                        <TextBlock Text="设备信息、槽位、分区表读取及镜像兼容性检查尚未接入。" FontSize="12" TextWrapping="Wrap" Margin="0,12,0,8" Opacity="0.75"/>
+                                        <TextBlock Text="刷写、擦除、临时启动等设备变更能力当前均未开放。" FontSize="12" TextWrapping="Wrap" Opacity="0.58"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <Grid x:Name="EdlWorkspace" Visibility="Collapsed">
+                                <Border Style="{StaticResource PanelStyle}">
+                                    <StackPanel VerticalAlignment="Center" MaxWidth="620">
+                                        <TextBlock Text="Qualcomm EDL / 9008" FontSize="20" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding DataContext.EdlStatus, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="14" Foreground="#E3B66A" Margin="0,12,0,8"/>
+                                        <TextBlock Text="当前版本尚未接入 USB 9008 枚举、QDL 通信、存储识别或 Firehose programmer 管理。此工作区暂不提供设备操作入口。" FontSize="12" TextWrapping="Wrap" Opacity="0.78"/>
+                                        <TextBlock Text="设备专用 programmer 必须按准确型号与硬件配置验证，不能作为通用工具随意套用。" FontSize="12" TextWrapping="Wrap" Opacity="0.62" Margin="0,12,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <Grid x:Name="BackupWorkspace" Visibility="Collapsed">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <Border Style="{StaticResource PanelStyle}" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <TextBlock Text="备份目录" FontSize="17" FontWeight="SemiBold"/>
+                                        <TextBlock Text="当前尚未生成备份记录。" FontSize="13" Margin="0,9,0,2"/>
+                                        <TextBlock Text="备份索引、文件元数据、SHA-256 完整性与历史记录将在后续版本接入。" FontSize="11" Opacity="0.62" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Row="1" Style="{StaticResource PanelStyle}">
+                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                        <TextBlock Text="暂无备份项目" FontSize="16" FontWeight="SemiBold"/>
+                                        <TextBlock Text="执行并验证备份工作流后，记录才会显示在这里。" FontSize="12" Opacity="0.58" Margin="0,8,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <Grid x:Name="SettingsWorkspace" Visibility="Collapsed">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Style="{StaticResource PanelStyle}" Margin="0,0,8,0">
+                                    <StackPanel>
+                                        <TextBlock Text="应用信息" FontSize="17" FontWeight="SemiBold"/>
+                                        <TextBlock Text="版本：0.3.0 · Windows x64 Preview" FontSize="12" Margin="0,12,0,6"/>
+                                        <TextBlock Text=".NET 10 / WPF · 自包含单文件发布" FontSize="12" Opacity="0.65"/>
+                                        <TextBlock Text="驱动由用户自行安装；当前不会自动联网下载工具。" FontSize="12" Opacity="0.65" Margin="0,12,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="1" Style="{StaticResource PanelStyle}" Margin="8,0,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="工具完整性" FontSize="17" FontWeight="SemiBold"/>
+                                        <TextBlock Text="ADB / Fastboot 当前未随预览包提供。" FontSize="12" Margin="0,12,0,6"/>
+                                        <TextBlock Text="工具解析器只允许应用目录内、且 SHA-256 与清单匹配的文件执行。" FontSize="12" TextWrapping="Wrap" Opacity="0.7"/>
+                                        <TextBlock Text="下载源、语言、主题与简洁/标准/高级模式切换尚未实现。" FontSize="12" TextWrapping="Wrap" Opacity="0.58" Margin="0,12,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </Grid>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding}" Value="home">
+                                <Setter TargetName="HomeWorkspace" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding}" Value="device">
+                                <Setter TargetName="DeviceWorkspace" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding}" Value="fastboot">
+                                <Setter TargetName="FastbootWorkspace" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding}" Value="edl">
+                                <Setter TargetName="EdlWorkspace" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding}" Value="backup">
+                                <Setter TargetName="BackupWorkspace" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding}" Value="settings">
+                                <Setter TargetName="SettingsWorkspace" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ContentControl.ContentTemplate>
+            </ContentControl>
 
             <TextBlock Grid.Row="3" Text="AETHER TOOL · v0.3.0 PREVIEW     |     驱动由用户自行安装     |     不会自动下载工具或修改设备"
                        FontSize="9" Opacity="0.42" Margin="2,14,0,0"/>
