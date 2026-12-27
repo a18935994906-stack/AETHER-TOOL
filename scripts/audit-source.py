@@ -29,6 +29,9 @@ required = [
     "Aether.Tool/Services/ProcessRunner.cs",
     "Aether.Tool/Services/ToolResolver.cs",
     "Aether.Tool/Services/DeviceProbeService.cs",
+    "Aether.Tool/Services/DeviceOutputParser.cs",
+    "Aether.Tool.Tests/Aether.Tool.Tests.csproj",
+    "Aether.Tool.Tests/DeviceOutputParserTests.cs",
     "Aether.Tool/ViewModels/MainWindowViewModel.cs",
     "Aether.Tool/Assets/Tools/tool-manifest.json",
 ]
@@ -81,6 +84,15 @@ check(workflow.is_file(), "Windows build workflow missing")
 main_vm = (ROOT / "Aether.Tool/ViewModels/MainWindowViewModel.cs").read_text(encoding="utf-8")
 for page in ("home", "device", "fastboot", "edl", "backup", "settings"):
     check(f'"{page}"' in main_vm, f"Workspace navigation entry missing: {page}")
+
+test_project = (ROOT / "Aether.Tool.Tests/Aether.Tool.Tests.csproj").read_text(encoding="utf-8")
+check("<IsTestProject>true</IsTestProject>" in test_project, "Unit test project is not marked as a test project")
+check("xunit" in test_project.lower(), "xUnit test dependency missing")
+
+parser = (ROOT / "Aether.Tool/Services/DeviceOutputParser.cs").read_text(encoding="utf-8")
+check("CountAuthorizedAdbDevices" in parser, "Strict ADB parser missing")
+check('StringComparison.Ordinal' in parser, "ADB state comparison must be exact")
+check('StringComparison.OrdinalIgnoreCase' in parser, "Fastboot state comparison missing")
 
 print(f"Source audit: {checks - len(errors)} passed, {len(errors)} failed.")
 if errors:
