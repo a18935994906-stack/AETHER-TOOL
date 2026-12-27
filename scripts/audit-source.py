@@ -82,6 +82,13 @@ except (json.JSONDecodeError, OSError) as exc:
 workflow = (ROOT / ".github/workflows/windows-build.yml")
 check(workflow.is_file(), "Windows build workflow missing")
 main_vm = (ROOT / "Aether.Tool/ViewModels/MainWindowViewModel.cs").read_text(encoding="utf-8")
+main_xaml = (ROOT / "Aether.Tool/MainWindow.xaml").read_text(encoding="utf-8")
+check('Content="{Binding SelectedNavigationItem.Id}"' in main_xaml,
+      "Workspace content must follow the selected navigation item")
+for page in ("home", "device", "fastboot", "edl", "backup", "settings"):
+    check(f'<DataTrigger Binding="{{Binding}}" Value="{page}">' in main_xaml,
+          f"Dedicated workspace content trigger missing: {page}")
+
 for page in ("home", "device", "fastboot", "edl", "backup", "settings"):
     check(f'"{page}"' in main_vm, f"Workspace navigation entry missing: {page}")
 
