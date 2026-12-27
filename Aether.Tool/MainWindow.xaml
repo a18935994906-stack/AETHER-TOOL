@@ -1,0 +1,27 @@
+<Window x:Class="Aether.Tool.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="AETHER TOOL" Width="1180" Height="760" MinWidth="800" MinHeight="600" Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}">
+ <Grid>
+  <Grid.ColumnDefinitions><ColumnDefinition Width="230"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+  <Border Background="#141C28" Padding="22"><StackPanel>
+   <TextBlock Text="AETHER TOOL" FontSize="23" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,8,0,4"/>
+   <TextBlock Text="ANDROID DEVICE ENGINEERING" FontSize="9" Opacity="0.65" Margin="0,0,0,34"/>
+   <TextBlock Text="工作区" FontWeight="SemiBold" Opacity="0.55" Margin="0,0,0,12"/>
+   <Button Content="⌂  首页概览" Margin="0,3" Padding="12" HorizontalContentAlignment="Left"/>
+   <Button Content="▣  设备管理" Margin="0,3" Padding="12" HorizontalContentAlignment="Left"/>
+   <Button Content="⌘  Fastboot / FB" Margin="0,3" Padding="12" HorizontalContentAlignment="Left"/>
+   <Button Content="▤  Qualcomm EDL / 9008" Margin="0,3" Padding="12" HorizontalContentAlignment="Left"/>
+   <Button Content="▧  备份与历史" Margin="0,3" Padding="12" HorizontalContentAlignment="Left"/>
+   <Button Content="⚙  设置" Margin="0,3" Padding="12" HorizontalContentAlignment="Left"/>
+  </StackPanel></Border>
+  <Grid Grid.Column="1" Margin="30">
+   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+   <StackPanel><TextBlock Text="BEYOND THE BOOTLOADER." FontSize="11" Foreground="{StaticResource AccentBrush}"/><TextBlock Text="欢迎使用 AETHER TOOL" FontSize="30" FontWeight="SemiBold" Margin="0,8,0,5"/><TextBlock Text="跨环境 · 多协议 · 高效可靠的 Android 设备工程工具箱" Opacity="0.65"/></StackPanel>
+   <Border Grid.Row="1" Background="{StaticResource PanelBrush}" CornerRadius="12" Padding="22" Margin="0,26,0,18"><StackPanel><TextBlock Text="设备连接状态" FontSize="17" FontWeight="SemiBold"/><TextBlock Text="尚未连接设备" Margin="0,12,0,3" FontSize="22"/><TextBlock Text="连接 Android 设备后，这里将显示设备型号、当前模式与诊断信息。" Opacity="0.65" TextWrapping="Wrap"/></StackPanel></Border>
+   <Grid Grid.Row="2"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+    <Border Background="{StaticResource PanelBrush}" CornerRadius="12" Padding="20" Margin="0,0,9,9"><StackPanel><TextBlock Text="设备管理" FontSize="19" FontWeight="SemiBold"/><TextBlock Text="ADB 连接 · 设备信息 · 连接诊断" Margin="0,10,0,0" Opacity="0.65"/></StackPanel></Border>
+    <Border Grid.Column="1" Background="{StaticResource PanelBrush}" CornerRadius="12" Padding="20" Margin="9,0,0,9"><StackPanel><TextBlock Text="Fastboot / FB" FontSize="19" FontWeight="SemiBold"/><TextBlock Text="环境识别 · 分区信息 · 镜像检查" Margin="0,10,0,0" Opacity="0.65"/></StackPanel></Border>
+    <Border Grid.Row="1" Background="{StaticResource PanelBrush}" CornerRadius="12" Padding="20" Margin="0,9,9,0"><StackPanel><TextBlock Text="Qualcomm EDL / 9008" FontSize="19" FontWeight="SemiBold"/><TextBlock Text="设备识别 · 存储信息 · 备份工作流" Margin="0,10,0,0" Opacity="0.65"/></StackPanel></Border>
+    <Border Grid.Row="1" Grid.Column="1" Background="{StaticResource PanelBrush}" CornerRadius="12" Padding="20" Margin="9,9,0,0"><StackPanel><TextBlock Text="备份与历史" FontSize="19" FontWeight="SemiBold"/><TextBlock Text="备份索引 · 完整性校验 · 操作记录" Margin="0,10,0,0" Opacity="0.65"/></StackPanel></Border>
+   </Grid>
+  </Grid>
+ </Grid>
+</Window>
