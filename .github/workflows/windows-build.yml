@@ -5,6 +5,10 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+concurrency:
+  group: aether-tool-windows-build
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -15,6 +19,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Set up Python for source audit
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Run static source audit
+        run: python .\\scripts\\audit-source.py
 
       - name: Set up .NET 10
         uses: actions/setup-dotnet@v4
