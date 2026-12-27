@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "packageVersion": "0.3.0",
+  "tools": {
+    "adb": {
+      "path": "tools/adb.exe",
+      "sha256": ""
+    },
+    "fastboot": {
+      "path": "tools/fastboot.exe",
+      "sha256": ""
+    }
+  },
+  "note": "No host tool binaries are bundled in this preview. Empty hashes deliberately prevent execution until approved binaries are staged and the manifest is regenerated."
+}
