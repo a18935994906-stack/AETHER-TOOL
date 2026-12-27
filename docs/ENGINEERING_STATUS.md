@@ -22,6 +22,12 @@ The repository contains a .NET 10 / WPF x64 preview application with six-workspa
 
 The artifact was downloaded and inspected. It contains only the Windows x64 PE32+ GUI executable, tool manifest and checksum file; no PDB debug-symbol file is included. Both the EXE checksum and the downloaded ZIP digest match their recorded SHA-256 values. CI success validates compilation and packaging only, not physical-device compatibility.
 
+## Device probe issue found from user screenshot
+
+The preview package does not include ADB/Fastboot executables and the manifest hashes are intentionally empty. Therefore the resolver rejects both tools before process launch. Earlier UI logic represented unavailable tool results as numeric zero and logged a misleading "enumeration completed" message. This is not evidence of a USB/driver/device fault.
+
+The current source now represents unexecuted probe counts as unknown, reports "scan not executed" when neither tool is available, and distinguishes partial scans from completed scans. The static audit checks this behavior. These corrections require a fresh Windows CI run before being called build-verified.
+
 ## Implemented in this preview
 
 - WPF window shell and six workspace navigation entries.\n- Six distinct workspace content surfaces; navigation now switches the displayed content instead of only changing the heading.
