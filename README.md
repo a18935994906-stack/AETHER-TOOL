@@ -7,15 +7,16 @@ A Windows desktop workbench for Android device engineering and maintenance. AETH
 
 ## v0.3.0 Windows x64 Preview
 
-**CI build passed**
+**Latest verified CI build: Run #44 passed**
 
 - Target: Windows x64
 - UI: .NET 10 / WPF
 - Packaging: self-contained, single-file EXE
-- Build: [GitHub Actions run #30](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52152037633)
-- Artifact: `AETHER-TOOL-Windows-x64-preview`
+- Build: [GitHub Actions run #44](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52189748916)
+- Artifact: `AETHER-TOOL-Windows-x64-preview` (Artifact ID `18007781656`)
+- Published EXE SHA-256: `280120cb0d657f90e9c45783cbba0c0e377a57716138916bc8896223df520b23`
 
-The Actions artifact contains the preview executable and a generated SHA-256 checksum file. The artifact is retained for 14 days by GitHub Actions.
+The run completed source audit, restore, build, xUnit tests, publish, checksum generation and artifact upload. The downloaded artifact checksum was verified. The latest workspace UI changes are newer than Run #44 and are awaiting CI validation.
 
 ## Current workspaces
 
@@ -26,7 +27,7 @@ The Actions artifact contains the preview executable and a generated SHA-256 che
 5. Backup & history
 6. Settings
 
-The current UI includes workspace navigation, connection status cards, a read-only device probe action and recent activity entries.
+The UI source now contains separate content surfaces for all six workspaces rather than reusing the Home dashboard. This navigation/content change is awaiting the next CI validation. The Home page includes connection status cards, a read-only device probe action and recent activity entries.
 
 ## Implemented
 
