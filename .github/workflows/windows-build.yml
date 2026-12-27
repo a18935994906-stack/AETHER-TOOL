@@ -1,0 +1,40 @@
+name: AETHER TOOL Windows Build
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-preview:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore
+        run: dotnet restore .\Aether.Tool.sln
+      - name: Build
+        run: dotnet build .\Aether.Tool.sln -c Release --no-restore
+      - name: Publish self-contained single-file preview
+        run: dotnet publish .\Aether.Tool\Aether.Tool.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o .\artifacts\preview
+      - name: Generate SHA-256
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem .\artifacts\preview -Filter '*.exe' | Select-Object -First 1
+          if (-not $exe) { throw 'Published EXE not found.' }
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe.FullName).Hash.ToLowerInvariant()
+          "$hash  $($exe.Name)" | Set-Content -Encoding ascii .\artifacts\preview\SHA256SUMS.txt
+      - name: Upload preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AETHER-TOOL-Windows-x64-preview
+          path: .\artifacts\preview\*
+          if-no-files-found: error
+          retention-days: 14
