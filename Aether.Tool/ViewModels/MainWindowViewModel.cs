@@ -1,0 +1,163 @@
+using System.Collections.ObjectModel;
+using Aether.Tool.Infrastructure;
+using Aether.Tool.Models;
+using Aether.Tool.Services;
+
+namespace Aether.Tool.ViewModels;
+
+public sealed class MainWindowViewModel : ObservableObject
+{
+    private readonly DeviceProbeService _deviceProbeService;
+    private NavigationItem? _selectedNavigationItem;
+    private string _deviceSummary = "尚未扫描设备";
+    private string _adbStatus = "等待探测";
+    private string _fastbootStatus = "等待探测";
+    private string _edlStatus = "未接入真实设备探测";
+    private string _probeDetails = "连接设备后，点击“扫描设备”。";
+    private string _lastProbeTime = "从未扫描";
+    private bool _isProbing;
+
+    public MainWindowViewModel(DeviceProbeService deviceProbeService)
+    {
+        _deviceProbeService = deviceProbeService;
+        NavigationItems =
+        [
+            new("home", "⌂", "首页概览", "设备连接状态、协议工具状态与最近活动。"),
+            new("device", "▣", "设备管理", "ADB 设备枚举与只读连接诊断。"),
+            new("fastboot", "⌘", "Fastboot / FB", "Fastboot 环境识别与连接状态查看。"),
+            new("edl", "▤", "Qualcomm EDL / 9008", "9008 工作区规划；真实 EDL 后端尚未接入。"),
+            new("backup", "▧", "备份与历史", "备份索引、校验信息与操作记录。"),
+            new("settings", "⚙", "设置", "工具包状态、显示选项与应用信息。")
+        ];
+
+        SelectedNavigationItem = NavigationItems[0];
+        Logs =
+        [
+            new LogEntry(DateTime.Now.ToString("HH:mm:ss"), "INFO", "AETHER TOOL v0.3.0 已启动。"),
+            new LogEntry(DateTime.Now.ToString("HH:mm:ss"), "INFO", "当前版本仅执行只读设备枚举。")
+        ];
+
+        RefreshDevicesCommand = new AsyncRelayCommand(RefreshDevicesAsync, () => !IsProbing);
+        AddLog("INFO", "工具清单已加载；当前预览未附带 ADB / Fastboot 二进制。");
+    }
+
+    public ObservableCollection<NavigationItem> NavigationItems { get; }
+    public ObservableCollection<LogEntry> Logs { get; }
+    public AsyncRelayCommand RefreshDevicesCommand { get; }
+
+    public NavigationItem? SelectedNavigationItem
+    {
+        get => _selectedNavigationItem;
+        set
+        {
+            if (SetProperty(ref _selectedNavigationItem, value))
+            {
+                OnPropertyChanged(nameof(CurrentPageTitle));
+                OnPropertyChanged(nameof(CurrentPageDescription));
+                OnPropertyChanged(nameof(CurrentPageStatus));
+            }
+        }
+    }
+
+    public string CurrentPageTitle => SelectedNavigationItem?.Title ?? "首页概览";
+    public string CurrentPageDescription => SelectedNavigationItem?.Description ?? string.Empty;
+
+    public string CurrentPageStatus => SelectedNavigationItem?.Id switch
+    {
+        "home" => "总览",
+        "device" => "只读诊断",
+        "fastboot" => "环境识别",
+        "edl" => "开发中",
+        "backup" => "索引预览",
+        "settings" => "应用配置",
+        _ => "工作区"
+    };
+
+    public string DeviceSummary
+    {
+        get => _deviceSummary;
+        private set => SetProperty(ref _deviceSummary, value);
+    }
+
+    public string AdbStatus
+    {
+        get => _adbStatus;
+        private set => SetProperty(ref _adbStatus, value);
+    }
+
+    public string FastbootStatus
+    {
+        get => _fastbootStatus;
+        private set => SetProperty(ref _fastbootStatus, value);
+    }
+
+    public string EdlStatus
+    {
+        get => _edlStatus;
+        private set => SetProperty(ref _edlStatus, value);
+    }
+
+    public string ProbeDetails
+    {
+        get => _probeDetails;
+        private set => SetProperty(ref _probeDetails, value);
+    }
+
+    public string LastProbeTime
+    {
+        get => _lastProbeTime;
+        private set => SetProperty(ref _lastProbeTime, value);
+    }
+
+    public bool IsProbing
+    {
+        get => _isProbing;
+        private set
+        {
+            if (SetProperty(ref _isProbing, value))
+                RefreshDevicesCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    private async Task RefreshDevicesAsync()
+    {
+        if (IsProbing)
+            return;
+
+        IsProbing = true;
+        AddLog("RUN", "开始只读设备枚举。");
+        ProbeDetails = "正在检查已验证的本地工具并枚举设备…";
+
+        try
+        {
+            var result = await _deviceProbeService.ProbeAsync();
+            AdbStatus = result.AdbStatus;
+            FastbootStatus = result.FastbootStatus;
+            DeviceSummary = result.DeviceSummary;
+            ProbeDetails = result.Detail;
+            LastProbeTime = result.CheckedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
+            AddLog("INFO", $"设备枚举完成：ADB {result.AdbDeviceCount}，Fastboot {result.FastbootDeviceCount}。");
+        }
+        catch (OperationCanceledException)
+        {
+            ProbeDetails = "设备探测已取消。";
+            AddLog("WARN", "设备探测已取消。");
+        }
+        catch (Exception ex)
+        {
+            ProbeDetails = "设备探测失败：" + ex.Message;
+            AddLog("ERROR", "设备探测失败：" + ex.Message);
+        }
+        finally
+        {
+            IsProbing = false;
+        }
+    }
+
+    private void AddLog(string level, string message)
+    {
+        Logs.Insert(0, new LogEntry(DateTime.Now.ToString("HH:mm:ss"), level, message));
+        while (Logs.Count > 100)
+            Logs.RemoveAt(Logs.Count - 1);
+    }
+}
