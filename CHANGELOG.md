@@ -2,6 +2,15 @@
 
 ## v0.3.0 — Windows x64 Preview
 
+### Post-Run #44 source updates — pending CI validation
+
+- Added distinct content views for all six workspaces; selecting a workspace now switches the main content surface.
+- Added source-audit checks for all six content triggers.
+- Updated the Windows preview publish command to exclude PDB debug symbols.
+- Added a source-audit check for the clean preview publish settings.
+- These source changes have been committed but are not considered build-verified until the next Actions run succeeds.
+
+
 - Replaced the static-only starter screen with a WPF workspace dashboard.
 - Added six workspace navigation entries.
 - Added MVVM observable state and asynchronous command helpers.
