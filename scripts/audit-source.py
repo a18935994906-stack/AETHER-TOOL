@@ -1,0 +1,90 @@
+from pathlib import Path
+import json
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+errors = []
+checks = 0
+
+def check(condition: bool, message: str) -> None:
+    global checks
+    checks += 1
+    if not condition:
+        errors.append(message)
+
+required = [
+    "Aether.Tool.sln",
+    "Aether.Tool/Aether.Tool.csproj",
+    "Aether.Tool/App.xaml",
+    "Aether.Tool/App.xaml.cs",
+    "Aether.Tool/MainWindow.xaml",
+    "Aether.Tool/MainWindow.xaml.cs",
+    "Aether.Tool/Infrastructure/ObservableObject.cs",
+    "Aether.Tool/Infrastructure/AsyncRelayCommand.cs",
+    "Aether.Tool/Models/NavigationItem.cs",
+    "Aether.Tool/Models/LogEntry.cs",
+    "Aether.Tool/Models/DeviceProbeSnapshot.cs",
+    "Aether.Tool/Services/ProcessRunner.cs",
+    "Aether.Tool/Services/ToolResolver.cs",
+    "Aether.Tool/Services/DeviceProbeService.cs",
+    "Aether.Tool/ViewModels/MainWindowViewModel.cs",
+    "Aether.Tool/Assets/Tools/tool-manifest.json",
+]
+for relative in required:
+    check((ROOT / relative).is_file(), f"Required file missing: {relative}")
+
+for path in list((ROOT / "Aether.Tool").rglob("*.xaml")) + list((ROOT / "Aether.Tool").rglob("*.csproj")) + list((ROOT / "Aether.Tool").rglob("*.manifest")):
+    try:
+        ET.parse(path)
+        check(True, "")
+    except ET.ParseError as exc:
+        check(False, f"Malformed XML: {path.relative_to(ROOT)}: {exc}")
+
+project = (ROOT / "Aether.Tool/Aether.Tool.csproj").read_text(encoding="utf-8")
+check("<TargetFramework>net10.0-windows</TargetFramework>" in project, ".NET 10 Windows target missing")
+check("<UseWPF>true</UseWPF>" in project, "WPF is not enabled")
+check("<PlatformTarget>x64</PlatformTarget>" in project, "x64 platform target missing")
+check("tool-manifest.json" in project and "CopyToOutputDirectory" in project, "Tool manifest is not copied to output")
+
+runner = (ROOT / "Aether.Tool/Services/ProcessRunner.cs").read_text(encoding="utf-8")
+check("UseShellExecute = false" in runner, "Process runner must not use shell execution")
+check("ArgumentList.Add" in runner, "Process arguments must be passed as discrete tokens")
+check("Kill(entireProcessTree: true)" in runner, "Timed-out process tree is not terminated")
+
+resolver = (ROOT / "Aether.Tool/Services/ToolResolver.cs").read_text(encoding="utf-8")
+check("SHA256.HashDataAsync" in resolver, "SHA-256 validation missing")
+check("FixedTimeEquals" in resolver, "Constant-time hash comparison missing")
+check("Path.GetFullPath" in resolver, "Normalized path validation missing")
+
+probe = (ROOT / "Aether.Tool/Services/DeviceProbeService.cs").read_text(encoding="utf-8")
+check('["devices", "-l"]' in probe, "ADB probe must remain devices -l only")
+check('["devices"]' in probe, "Fastboot probe must remain devices only")
+for forbidden in ("flash", "erase", "reboot", "set_active", "format", "oem "):
+    check(forbidden not in probe.lower(), f"Device probe contains a non-read-only operation token: {forbidden}")
+
+manifest_path = ROOT / "Aether.Tool/Assets/Tools/tool-manifest.json"
+try:
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    tools = manifest.get("tools", {})
+    for tool_id in ("adb", "fastboot"):
+        entry = tools.get(tool_id, {})
+        digest = entry.get("sha256", "")
+        check(digest == "" or (len(digest) == 64 and re.fullmatch(r"[0-9a-fA-F]{64}", digest) is not None),
+              f"Invalid SHA-256 in manifest for {tool_id}")
+except (json.JSONDecodeError, OSError) as exc:
+    check(False, f"Invalid tool manifest: {exc}")
+
+workflow = (ROOT / ".github/workflows/windows-build.yml")
+check(workflow.is_file(), "Windows build workflow missing")
+main_vm = (ROOT / "Aether.Tool/ViewModels/MainWindowViewModel.cs").read_text(encoding="utf-8")
+for page in ("home", "device", "fastboot", "edl", "backup", "settings"):
+    check(f'"{page}"' in main_vm, f"Workspace navigation entry missing: {page}")
+
+print(f"Source audit: {checks - len(errors)} passed, {len(errors)} failed.")
+if errors:
+    for error in errors:
+        print(f"ERROR: {error}")
+    sys.exit(1)
+print("Audit scope: XML structure, WPF target, manifest, hash-gated tool resolution, process safety, read-only probe boundary and workspace entries.")
