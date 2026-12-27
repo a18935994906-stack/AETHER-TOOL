@@ -4,19 +4,23 @@
 
 The repository contains a .NET 10 / WPF x64 preview application with six-workspace navigation, an asynchronous read-only device probe workflow, structured activity entries and a verified-tool resolver.
 
-## Verified build
+## Latest verified build
 
-- GitHub Actions run: [#30 — success](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52152037633)
+- GitHub Actions run: [#44 — success](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52189748916)
+- Verified commit: `fc735256199a4bc918e4344a559ddcc43a5e3ec6`
 - Windows runner: `windows-latest`
 - Static source audit: passed
-- .NET restore: passed
-- WPF build: passed
+- .NET 10 restore: passed
+- WPF Release build: passed
+- xUnit unit tests: passed
 - Self-contained single-file publish: passed
 - SHA-256 generation: passed
 - Artifact upload: passed
-- Artifact: `AETHER-TOOL-Windows-x64-preview`
+- Artifact ID: `18007781656` (`AETHER-TOOL-Windows-x64-preview`)
+- Artifact archive digest: `sha256:0272d9988c0dbffeadfb5eb9e9ef18fb82ae309b14c3df6968dc3e66ea68fde0`
+- Published EXE SHA-256: `280120cb0d657f90e9c45783cbba0c0e377a57716138916bc8896223df520b23`
 
-The generated EXE is a Windows x64 PE32+ GUI executable. Build success proves compilation and packaging only; it does not prove device compatibility.
+The artifact was downloaded and inspected. It contains a Windows x64 PE32+ GUI executable and its checksum file; the checksum verification passed. This artifact predates the latest workspace-view changes described below. CI success validates compilation and packaging only, not physical-device compatibility.
 
 ## Implemented in this preview
 
@@ -42,11 +46,11 @@ The generated EXE is a Windows x64 PE32+ GUI executable. Build success proves co
 
 ## Next validation gates
 
-The parser unit tests are now part of the Windows CI gate. The current test suite covers output classification only; it does not yet test real USB devices or tool execution.
+The parser unit tests are part of the Windows CI gate. The current suite covers output classification only; it does not yet test real USB devices or tool execution. A source audit now also checks that each navigation entry has a dedicated content trigger and that the preview publish excludes PDB debug symbols; the new checks await the next CI run.
 
 1. Run the EXE on a clean Windows x64 machine and inspect first-launch behavior.
 2. Validate layout at 800×600, 1280×720, 1920×1080 and common 100%–200% DPI settings.
 3. Add an approved, redistributable Android Platform-Tools package and regenerate its manifest hashes.
-4. Add unit tests for ADB/Fastboot output parsing and manifest validation.
+4. Extend unit tests for tool manifest validation and process-runner edge cases.
 5. Add read-only device detail and durable backup catalog workflows.
 6. Keep EDL and device-specific programmer support visibly unavailable until a separately tested backend and profile set exist.
