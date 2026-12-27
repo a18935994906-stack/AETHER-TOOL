@@ -62,6 +62,14 @@ check("FixedTimeEquals" in resolver, "Constant-time hash comparison missing")
 check("Path.GetFullPath" in resolver, "Normalized path validation missing")
 
 probe = (ROOT / "Aether.Tool/Services/DeviceProbeService.cs").read_text(encoding="utf-8")
+snapshot = (ROOT / "Aether.Tool/Models/DeviceProbeSnapshot.cs").read_text(encoding="utf-8")
+check("int? AdbDeviceCount" in snapshot and "int? FastbootDeviceCount" in snapshot,
+      "Unavailable probe counts must be represented as unknown, not zero")
+check("扫描未执行" in probe and "ADB 与 Fastboot 工具均未就绪" in probe,
+      "Probe summary must distinguish missing tools from an empty scan")
+view_model = (ROOT / "Aether.Tool/ViewModels/MainWindowViewModel.cs").read_text(encoding="utf-8")
+check("当前 0 不是实际扫描结果" in view_model,
+      "UI log must explain when a scan was not executed")
 check('["devices", "-l"]' in probe, "ADB probe must remain devices -l only")
 check('["devices"]' in probe, "Fastboot probe must remain devices only")
 for forbidden in ("flash", "erase", "reboot", "set_active", "format", "oem "):
