@@ -58,7 +58,7 @@
             <DockPanel LastChildFill="True">
                 <StackPanel DockPanel.Dock="Top" Margin="4,10,4,26">
                     <TextBlock Text="AETHER TOOL" FontSize="23" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"/>
-                    <TextBlock Text="ANDROID DEVICE ENGINEERING SUITE" FontSize="8.5" CharacterSpacing="1.2" Opacity="0.58" Margin="0,5,0,0"/>
+                    <TextBlock Text="ANDROID DEVICE ENGINEERING SUITE" FontSize="8.5" Opacity="0.58" Margin="0,5,0,0"/>
                     <TextBlock Text="v0.3.0 · WPF PREVIEW" FontSize="9" Foreground="#78B9F2" Margin="0,12,0,0"/>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Bottom" Margin="4,18,4,4">
@@ -124,9 +124,8 @@
                             <TextBlock Text="设备连接概览" FontSize="12" Opacity="0.65"/>
                         </StackPanel>
                         <TextBlock Text="{Binding DeviceSummary}" FontSize="22" FontWeight="SemiBold" Margin="0,8,0,5"/>
-                        <TextBlock Text="{Binding LastProbeTime, StringFormat=最近探测：{0}}" FontSize="10" Opacity="0.5"/>
+                        <TextBlock Text="{Binding LastProbeTime, StringFormat='最近探测：{0}'}" FontSize="10" Opacity="0.5"/>
                     </StackPanel>
-                    <Button Grid.Column="1" Content="{Binding IsProbing, Converter={x:Static BooleanToVisibilityConverter}}" Visibility="Collapsed"/>
                     <Button Grid.Column="1" Content="扫描设备" Command="{Binding RefreshDevicesCommand}" Style="{StaticResource ActionButtonStyle}" VerticalAlignment="Center" MinWidth="110"/>
                 </Grid>
             </Border>
@@ -169,7 +168,7 @@
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
                                 <TextBlock Text="工作区状态" FontSize="16" FontWeight="SemiBold"/>
-                                <TextBlock Text="{Binding CurrentPageStatus, StringFormat=当前工作区：{0}}" FontSize="10" Opacity="0.5" Margin="0,5,0,0"/>
+                                <TextBlock Text="{Binding CurrentPageStatus, StringFormat='当前工作区：{0}'}" FontSize="10" Opacity="0.5" Margin="0,5,0,0"/>
                             </StackPanel>
                             <StackPanel>
                                 <TextBlock Text="探测说明" FontSize="11" FontWeight="SemiBold" Foreground="#9CCAF4"/>
