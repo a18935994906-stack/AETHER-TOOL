@@ -7,7 +7,7 @@ A Windows desktop workbench for Android device engineering and maintenance. AETH
 
 ## v0.3.0 Windows x64 Preview
 
-<badge color="success">CI build passed</badge>
+**CI build passed**
 
 - Target: Windows x64
 - UI: .NET 10 / WPF
