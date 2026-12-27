@@ -20,8 +20,8 @@ public sealed class DeviceProbeService
 
         var adbStatus = "工具未就绪：未找到通过校验的 ADB";
         var fastbootStatus = "工具未就绪：未找到通过校验的 Fastboot";
-        var adbCount = 0;
-        var fastbootCount = 0;
+        int? adbCount = null;
+        int? fastbootCount = null;
         var details = new List<string>();
 
         if (adbPath is not null)
@@ -60,9 +60,14 @@ public sealed class DeviceProbeService
                 details.Add("Fastboot: " + result.StandardError.Trim());
         }
 
-        var summary = adbCount + fastbootCount == 0
-            ? "尚未发现设备"
-            : $"发现 {adbCount + fastbootCount} 个连接项（ADB {adbCount} / Fastboot {fastbootCount}）";
+        var summary = (adbCount, fastbootCount) switch
+        {
+            (null, null) => "扫描未执行：ADB 与 Fastboot 工具均未就绪",
+            (null, not null) => $"仅完成 Fastboot 扫描：发现 {fastbootCount} 台设备；ADB 未扫描",
+            (not null, null) => $"仅完成 ADB 扫描：发现 {adbCount} 台设备；Fastboot 未扫描",
+            _ when adbCount!.Value + fastbootCount!.Value == 0 => "扫描完成：未发现 ADB / Fastboot 设备",
+            _ => $"扫描完成：发现 {adbCount!.Value + fastbootCount!.Value} 个连接项（ADB {adbCount} / Fastboot {fastbootCount}）"
+        };
 
         return new DeviceProbeSnapshot(
             DateTimeOffset.Now,
