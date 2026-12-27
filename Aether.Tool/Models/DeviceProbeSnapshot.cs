@@ -5,6 +5,6 @@ public sealed record DeviceProbeSnapshot(
     string AdbStatus,
     string FastbootStatus,
     string DeviceSummary,
-    int AdbDeviceCount,
-    int FastbootDeviceCount,
+    int? AdbDeviceCount,
+    int? FastbootDeviceCount,
     string Detail);
