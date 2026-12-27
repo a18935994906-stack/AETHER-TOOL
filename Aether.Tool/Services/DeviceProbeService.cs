@@ -34,7 +34,7 @@ public sealed class DeviceProbeService
                 adbStatus = "探测失败";
             else
             {
-                adbCount = ParseAdbDeviceCount(result.StandardOutput);
+                adbCount = DeviceOutputParser.CountAuthorizedAdbDevices(result.StandardOutput);
                 adbStatus = adbCount == 0 ? "已就绪：未检测到 ADB 设备" : $"已发现 {adbCount} 台 ADB 设备";
             }
             if (!string.IsNullOrWhiteSpace(result.StandardError))
@@ -51,7 +51,7 @@ public sealed class DeviceProbeService
                 fastbootStatus = "探测失败";
             else
             {
-                fastbootCount = ParseFastbootDeviceCount(result.StandardOutput);
+                fastbootCount = DeviceOutputParser.CountFastbootDevices(result.StandardOutput);
                 fastbootStatus = fastbootCount == 0
                     ? "已就绪：未检测到 Fastboot 设备"
                     : $"已发现 {fastbootCount} 台 Fastboot 设备";
@@ -74,13 +74,4 @@ public sealed class DeviceProbeService
             details.Count == 0 ? "仅执行只读设备枚举；不会重启、刷写或修改设备。" : string.Join(Environment.NewLine, details));
     }
 
-    private static int ParseAdbDeviceCount(string output) =>
-        output.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
-            .Skip(1)
-            .Count(line => line.Contains("\tdevice", StringComparison.Ordinal) ||
-                           line.TrimEnd().EndsWith(" device", StringComparison.Ordinal));
-
-    private static int ParseFastbootDeviceCount(string output) =>
-        output.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
-            .Count(line => line.Contains('\t') || line.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length >= 2);
 }
