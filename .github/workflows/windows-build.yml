@@ -31,13 +31,15 @@ jobs:
           $partsDir = '.\source-package\parts'
           if (Test-Path -LiteralPath $partsDir -PathType Container) {
             $parts = Get-ChildItem -LiteralPath $partsDir -Filter '*.b64' | Sort-Object Name
-            if ($parts.Count -ne 8) {
-              throw "Expected 8 source archive chunks; found $($parts.Count)."
+            if ($parts.Count -ne 16) {
+              throw "Expected 16 source archive chunks; found $($parts.Count)."
             }
             $encoded = ($parts | ForEach-Object { (Get-Content -LiteralPath $_.FullName -Raw).Trim() }) -join ''
             $archiveBytes = [Convert]::FromBase64String($encoded)
             $archivePath = Join-Path $env:RUNNER_TEMP 'AETHER_TOOL_SOURCE_v0.3.0.zip'
             [IO.File]::WriteAllBytes($archivePath, $archiveBytes)
+            $archiveHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $archivePath).Hash.ToLowerInvariant()
+            if ($archiveHash -ne '2449e1fcdc1dabbd92879f2aa6dff41209fe3cd85b2d57370bee1e400292e27b') { throw "Source archive SHA-256 mismatch: $archiveHash" }
             $extractPath = Join-Path $env:RUNNER_TEMP 'aether-source'
             Expand-Archive -LiteralPath $archivePath -DestinationPath $extractPath -Force
             $sourceRoot = Join-Path $extractPath 'AETHER_TOOL_SOURCE_v0.3.0'
