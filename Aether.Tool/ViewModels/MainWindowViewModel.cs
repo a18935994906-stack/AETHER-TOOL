@@ -25,7 +25,7 @@ public sealed class MainWindowViewModel : ObservableObject
             new("home", "⌂", "首页概览", "设备连接状态、协议工具状态与最近活动。"),
             new("device", "▣", "设备管理", "ADB 设备枚举与只读连接诊断。"),
             new("fastboot", "⌘", "Fastboot / FB", "Fastboot 环境识别与连接状态查看。"),
-            new("edl", "▤", "Qualcomm EDL / 9008", "9000 工作区规划；真实 EDL 后端尚未接入。"),
+            new("edl", "▤", "Qualcomm EDL / 9008", "9008 工作区规划；真实 EDL 后端尚未接入。"),
             new("backup", "▧", "备份与历史", "备份索引、校验信息与操作记录。"),
             new("settings", "⚙", "设置", "工具包状态、显示选项与应用信息。")
         };
