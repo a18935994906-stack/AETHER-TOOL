@@ -81,6 +81,9 @@ except (json.JSONDecodeError, OSError) as exc:
 
 workflow = (ROOT / ".github/workflows/windows-build.yml")
 check(workflow.is_file(), "Windows build workflow missing")
+workflow_text = workflow.read_text(encoding="utf-8")
+check("-p:DebugType=None" in workflow_text and "-p:DebugSymbols=false" in workflow_text,
+      "Preview package must exclude PDB debug symbols")
 main_vm = (ROOT / "Aether.Tool/ViewModels/MainWindowViewModel.cs").read_text(encoding="utf-8")
 main_xaml = (ROOT / "Aether.Tool/MainWindow.xaml").read_text(encoding="utf-8")
 check('Content="{Binding SelectedNavigationItem.Id}"' in main_xaml,
