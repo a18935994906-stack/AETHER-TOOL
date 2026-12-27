@@ -1,29 +1,96 @@
 name: AETHER TOOL Windows Build
 
 on:
+  workflow_dispatch:
   push:
     branches: [ main ]
-  workflow_dispatch:
+    paths:
+      - 'source-package/IMPORT_COMPLETE'
+      - 'Aether.Tool/**'
+      - 'scripts/**'
+      - 'docs/**'
+      - 'Aether.Tool.sln'
+      - '.github/workflows/windows-build.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-preview:
+    name: Import full source and build WPF preview (Windows x64)
     runs-on: windows-latest
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Import canonical WPF source package when present
+        shell: pwsh
+        run: |
+          $partsDir = '.\source-package\parts'
+          if (Test-Path -LiteralPath $partsDir -PathType Container) {
+            $parts = Get-ChildItem -LiteralPath $partsDir -Filter '*.b64' | Sort-Object Name
+            if ($parts.Count -ne 8) {
+              throw "Expected 8 source archive chunks; found $($parts.Count)."
+            }
+            $encoded = ($parts | ForEach-Object { (Get-Content -LiteralPath $_.FullName -Raw).Trim() }) -join ''
+            $archiveBytes = [Convert]::FromBase64String($encoded)
+            $archivePath = Join-Path $env:RUNNER_TEMP 'AETHER_TOOL_SOURCE_v0.3.0.zip'
+            [IO.File]::WriteAllBytes($archivePath, $archiveBytes)
+            $extractPath = Join-Path $env:RUNNER_TEMP 'aether-source'
+            Expand-Archive -LiteralPath $archivePath -DestinationPath $extractPath -Force
+            $sourceRoot = Join-Path $extractPath 'AETHER_TOOL_SOURCE_v0.3.0'
+            if (-not (Test-Path (Join-Path $sourceRoot 'Aether.Tool.sln'))) {
+              throw 'Canonical WPF solution was not found in the source package.'
+            }
+            Get-ChildItem -LiteralPath $sourceRoot -Force |
+              Where-Object { $_.Name -ne '.github' } |
+              ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $env:GITHUB_WORKSPACE -Recurse -Force }
+            Remove-Item -LiteralPath '.\source-package' -Recurse -Force
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add -A
+            if (-not (git diff --cached --quiet)) {
+              git commit -m 'build: materialize canonical WPF source tree'
+              git push
+            }
+          } else {
+            Write-Host 'Canonical source already materialized; using repository working tree.'
+          }
+
+      - name: Set up Python for source audit
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Run static source audit
+        run: python .\scripts\audit-source.py
+
       - name: Install .NET 10 SDK
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+
+      - name: Show SDK information
+        run: dotnet --info
+
       - name: Restore
         run: dotnet restore .\Aether.Tool.sln
+
       - name: Build
         run: dotnet build .\Aether.Tool.sln -c Release --no-restore
+
       - name: Publish self-contained single-file preview
-        run: dotnet publish .\Aether.Tool\Aether.Tool.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o .\artifacts\preview
+        run: >-
+          dotnet publish .\Aether.Tool\Aether.Tool.csproj
+          -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          -p:PublishReadyToRun=false
+          -o .\artifacts\preview
+
       - name: Generate SHA-256
         shell: pwsh
         run: |
@@ -31,6 +98,7 @@ jobs:
           if (-not $exe) { throw 'Published EXE not found.' }
           $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe.FullName).Hash.ToLowerInvariant()
           "$hash  $($exe.Name)" | Set-Content -Encoding ascii .\artifacts\preview\SHA256SUMS.txt
+
       - name: Upload preview artifact
         uses: actions/upload-artifact@v4
         with:
