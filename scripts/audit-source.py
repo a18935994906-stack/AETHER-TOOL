@@ -38,7 +38,7 @@ required = [
 for relative in required:
     check((ROOT / relative).is_file(), f"Required file missing: {relative}")
 
-for path in list((ROOT / "Aether.Tool").rglob("*.xaml")) + list((ROOT / "Aether.Tool").rglob("*.csproj")) + list((ROOT / "Aether.Tool").rglob("*.manifest")):
+for path in list((ROOT / "Aether.Tool").rglob("*.xaml")) + list((ROOT / "Aether.Tool").rglob("*.csproj")) + list((ROOT / "Aether.Tool.Tests").rglob("*.csproj")) + list((ROOT / "Aether.Tool").rglob("*.manifest")):
     try:
         ET.parse(path)
         check(True, "")
