@@ -13,12 +13,92 @@ permissions:
   contents: read
 
 jobs:
+  build-qdl:
+    name: Build Qualcomm QDL host utility (Windows x64)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout AETHER TOOL
+        uses: actions/checkout@v4
+
+      - name: Checkout pinned Qualcomm QDL source
+        uses: actions/checkout@v4
+        with:
+          repository: qualcomm/qdl
+          ref: v2.9.1
+          path: qdl-src
+
+      - name: Set up MSYS2 MinGW64
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            base-devel
+            git
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-meson
+            mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-libusb
+            mingw-w64-x86_64-libxml2
+            mingw-w64-x86_64-libzip
+            mingw-w64-x86_64-cmocka
+
+      - name: Build QDL from pinned source
+        shell: msys2 {0}
+        run: |
+          cd qdl-src
+          export LC_ALL=C
+          meson setup build -Dzip-container=disabled -Dtests=disabled -Dnbdkit=disabled
+          meson compile -C build
+          test -f build/qdl.exe
+          mkdir -p ../build-tools/qdl
+          cp build/qdl.exe ../build-tools/qdl/qdl.exe
+          cp LICENSE ../build-tools/qdl/LICENSE
+          ldd build/qdl.exe | awk '$2 == "=>" && $3 ~ /^\/mingw64\// {print $3}' | sort -u > ../build-tools/qdl/runtime-dlls.txt
+          while IFS= read -r dll; do
+            test -f "$dll"
+            cp "$dll" ../build-tools/qdl/
+          done < ../build-tools/qdl/runtime-dlls.txt
+          rm ../build-tools/qdl/runtime-dlls.txt
+          {
+            echo "Third-party runtime license inventory"
+            echo "QDL source: https://github.com/qualcomm/qdl/tree/v2.9.1"
+            echo "QDL license: BSD-3-Clause (see LICENSE)"
+            for dll in ../build-tools/qdl/*.dll; do
+              [ -f "$dll" ] || continue
+              package=$(pacman -Qo "$dll" | sed -E 's/^.* is owned by ([^ ]+)$/\1/')
+              echo
+              echo "===== $dll — MSYS2 package: $package ====="
+              license_dir="/mingw64/share/licenses/$package"
+              if [ -d "$license_dir" ]; then
+                find "$license_dir" -maxdepth 2 -type f -print -exec cat {} \;
+              else
+                echo "NOTICE: no package license directory found; release review required."
+              fi
+            done
+          } > ../build-tools/qdl/THIRD-PARTY-NOTICES.txt
+
+      - name: Upload QDL host payload
+        uses: actions/upload-artifact@v4
+        with:
+          name: aether-qdl-win-x64
+          path: .\build-tools\qdl\*
+          if-no-files-found: error
+          retention-days: 14
+
   build-preview:
     name: Build WPF preview (Windows x64)
     runs-on: windows-latest
+    needs: build-qdl
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Download QDL host payload
+        uses: actions/download-artifact@v4
+        with:
+          name: aether-qdl-win-x64
+          path: .\build-tools\qdl
 
       - name: Prepare embedded toolchain manifest
         shell: pwsh
