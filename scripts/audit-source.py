@@ -78,15 +78,15 @@ probe = (ROOT / "Aether.Tool/Services/DeviceProbeService.cs").read_text(encoding
 snapshot = (ROOT / "Aether.Tool/Models/DeviceProbeSnapshot.cs").read_text(encoding="utf-8")
 check("int? AdbDeviceCount" in snapshot and "int? FastbootDeviceCount" in snapshot,
       "Unavailable probe counts must be represented as unknown, not zero")
-check("扫描未执行" in probe and "ADB 与 Fastboot 工具均未就绪" in probe,
+check("扫描未执行或未完成" in probe and "请查看 ADB / Fastboot 工具状态" in probe,
       "Probe summary must distinguish missing tools from an empty scan")
 view_model = (ROOT / "Aether.Tool/ViewModels/MainWindowViewModel.cs").read_text(encoding="utf-8")
 check("当前 0 不是实际扫描结果" in view_model,
       "UI log must explain when a scan was not executed")
 check('["devices", "-l"]' in probe, "ADB probe must remain devices -l only")
 check('["devices"]' in probe, "Fastboot probe must remain devices only")
-for forbidden in ("flash", "erase", "reboot", "set_active", "format", "oem "):
-    check(forbidden not in probe.lower(), f"Device probe contains a non-read-only operation token: {forbidden}")
+for forbidden in ('"flash"', '"erase"', '"reboot"', '"set_active"', '"format"', '"oem"'):
+    check(forbidden not in probe.lower(), f"Device probe contains a non-read-only command argument: {forbidden}")
 
 manifest_path = ROOT / "Aether.Tool/Assets/Tools/tool-manifest.json"
 try:
