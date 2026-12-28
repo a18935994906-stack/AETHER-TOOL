@@ -34,6 +34,10 @@ required = [
     "Aether.Tool/Services/DeviceOutputParser.cs",
     "Aether.Tool/Services/CompositeToolResolver.cs",
     "Aether.Tool/Services/ToolPackageManager.cs",
+    "Aether.Tool/Services/EmbeddedToolResolver.cs",
+    "Aether.Tool/Assets/EmbeddedToolchain/manifest.json",
+    "scripts/prepare-embedded-toolchain.ps1",
+    "Aether.Tool.Tests/EmbeddedToolResolverTests.cs",
     "Aether.Tool.Tests/DeviceProbeServiceTests.cs",
     "Aether.Tool.Tests/ToolPackageManagerTests.cs",
     "Aether.Tool.Tests/Aether.Tool.Tests.csproj",
@@ -73,6 +77,10 @@ for source_path in (ROOT / "Aether.Tool").rglob("*.cs"):
               f"Application source must remain offline; found {label} in {source_path.relative_to(ROOT)}")
 check("<PlatformTarget>x64</PlatformTarget>" in project, "x64 platform target missing")
 check("tool-manifest.json" in project and "CopyToOutputDirectory" in project, "Tool manifest is not copied to output")
+check("EmbeddedResource" in project and "Aether.Toolchain.manifest.json" in project,
+      "Embedded toolchain manifest must be embedded into the EXE")
+check("Assets\\EmbeddedToolchain\\**\\*" in project,
+      "Embedded tool payload files must be included in the EXE")
 
 runner = (ROOT / "Aether.Tool/Services/ProcessRunner.cs").read_text(encoding="utf-8")
 check("UseShellExecute = false" in runner, "Process runner must not use shell execution")
@@ -82,6 +90,13 @@ check("Kill(entireProcessTree: true)" in runner, "Timed-out process tree is not 
 resolver = (ROOT / "Aether.Tool/Services/ToolResolver.cs").read_text(encoding="utf-8")
 check("SHA256.HashDataAsync" in resolver, "SHA-256 validation missing")
 check("FixedTimeEquals" in resolver, "Constant-time hash comparison missing")
+embedded_resolver = (ROOT / "Aether.Tool/Services/EmbeddedToolResolver.cs").read_text(encoding="utf-8")
+check("GetManifestResourceStream" in embedded_resolver,
+      "Embedded tools must be read from assembly resources")
+check("IncrementalHash.CreateHash" in embedded_resolver and "FixedTimeEquals" in embedded_resolver,
+      "Embedded tool extraction must verify SHA-256 before promotion")
+check("Directory.Move(stagingDirectory, toolDirectory)" in embedded_resolver,
+      "Embedded tool extraction must promote a staged directory atomically")
 check("Path.GetFullPath" in resolver, "Normalized path validation missing")
 check("Path.IsPathRooted" in resolver, "Absolute tool paths must be rejected")
 check("TryGetProperty" in resolver, "Manifest fields must be validated without unsafe property access")
@@ -169,6 +184,11 @@ check('Click="ImportToolsZip_Click"' in main_xaml,
 check("InstallOfficialTools_Click" not in main_xaml and "下载并安装官方" not in main_xaml,
       "Online installer UI must not be exposed in the offline Community build")
 check("ImportToolsFromZipAsync" in view_model, "ViewModel ZIP import path missing")
+embedded_tests = (ROOT / "Aether.Tool.Tests/EmbeddedToolResolverTests.cs").read_text(encoding="utf-8")
+for test_name in ("ExtractsEmbeddedResourceAndVerifiesHash",
+                  "ReturnsNullForUnknownTool",
+                  "ReturnsNullWhenManifestResourceIsMissing"):
+    check(test_name in embedded_tests, f"Embedded resolver test missing: {test_name}")
 
 for page in ("home", "device", "fastboot", "edl", "backup", "settings"):
     check(f'<DataTrigger Binding="{{Binding}}" Value="{page}">' in main_xaml,
@@ -180,6 +200,8 @@ for page in ("home", "device", "fastboot", "edl", "backup", "settings"):
 test_project = (ROOT / "Aether.Tool.Tests/Aether.Tool.Tests.csproj").read_text(encoding="utf-8")
 check("<IsTestProject>true</IsTestProject>" in test_project, "Unit test project is not marked as a test project")
 check("xunit" in test_project.lower(), "xUnit test dependency missing")
+check("Aether.Tests.EmbeddedToolchain.manifest.json" in test_project,
+      "Embedded resolver test manifest must be compiled as a test resource")
 
 parser = (ROOT / "Aether.Tool/Services/DeviceOutputParser.cs").read_text(encoding="utf-8")
 check("CountAdbDevicesInState" in parser, "ADB device state classifier missing")
