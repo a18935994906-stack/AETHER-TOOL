@@ -35,6 +35,8 @@ required = [
     "Aether.Tool/Services/CompositeToolResolver.cs",
     "Aether.Tool/Services/ToolPackageManager.cs",
     "Aether.Tool/Services/EmbeddedToolResolver.cs",
+    "Aether.Tool/Services/EdlProbeService.cs",
+    "Aether.Tool.Tests/EdlProbeServiceTests.cs",
     "Aether.Tool/Assets/EmbeddedToolchain/manifest.json",
     "scripts/prepare-embedded-toolchain.ps1",
     "Aether.Tool.Tests/EmbeddedToolResolverTests.cs",
@@ -144,6 +146,12 @@ workflow = (ROOT / ".github/workflows/windows-build.yml")
 check(workflow.is_file(), "Windows build workflow missing")
 check("prepare-embedded-toolchain.ps1" in workflow_text,
       "Build workflow must stage and hash embedded tool resources before compilation")
+check("repository: qualcomm/qdl" in workflow_text and "ref: v2.9.1" in workflow_text,
+      "QDL source build must pin the reviewed upstream release")
+check("msys2/setup-msys2@v2" in workflow_text,
+      "QDL Windows source build must use the documented MSYS2 environment")
+check("aether-qdl-win-x64" in workflow_text,
+      "QDL host payload must be transferred into the offline app build")
 workflow_text = workflow.read_text(encoding="utf-8")
 check("-p:DebugType=None" in workflow_text and "-p:DebugSymbols=false" in workflow_text,
       "Preview package must exclude PDB debug symbols")
@@ -192,6 +200,16 @@ check('Click="ImportToolsZip_Click"' in main_xaml,
 check("InstallOfficialTools_Click" not in main_xaml and "下载并安装官方" not in main_xaml,
       "Online installer UI must not be exposed in the offline Community build")
 check("ImportToolsFromZipAsync" in view_model, "ViewModel ZIP import path missing")
+edl_service = (ROOT / "Aether.Tool/Services/EdlProbeService.cs").read_text(encoding="utf-8")
+check('qdlPath, ["list"]' in edl_service,
+      "EDL discovery must use the QDL list-only command")
+for forbidden_edl_command in ('"flash"', '"erase"', '"write"', '"read"', '"reset"'):
+    check(forbidden_edl_command not in edl_service.lower(),
+          f"EDL discovery service must not expose command: {forbidden_edl_command}")
+edl_tests = (ROOT / "Aether.Tool.Tests/EdlProbeServiceTests.cs").read_text(encoding="utf-8")
+for test_name in ("UsesOnlyReadOnlyListCommand", "DoesNotRunWhenQdlIsMissing",
+                  "ReportsDriverOrConnectionFailureWithoutWriteCommands"):
+    check(test_name in edl_tests, f"EDL probe test missing: {test_name}")
 embedded_tests = (ROOT / "Aether.Tool.Tests/EmbeddedToolResolverTests.cs").read_text(encoding="utf-8")
 for test_name in ("ExtractsEmbeddedResourceAndVerifiesHash",
                   "ReturnsNullForUnknownTool",
