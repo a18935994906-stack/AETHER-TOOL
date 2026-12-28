@@ -102,7 +102,7 @@ check("扫描未执行或未完成" in probe and "请查看 ADB / Fastboot 工�
 view_model = (ROOT / "Aether.Tool/ViewModels/MainWindowViewModel.cs").read_text(encoding="utf-8")
 check("当前 0 不代表设备未连接" in view_model,
       "UI log must explain when a scan was not executed")
-check('["devices", "-l"]' in probe, "ADB probe must remain devices -l only")
+check('"devices", "-l"' in probe, "ADB probe must remain devices -l only (with an isolated local server port)")
 check('["devices"]' in probe, "Fastboot probe must remain devices only")
 for forbidden in ('"flash"', '"erase"', '"reboot"', '"set_active"', '"format"', '"oem"'):
     check(forbidden not in probe.lower(), f"Device probe contains a non-read-only command argument: {forbidden}")
