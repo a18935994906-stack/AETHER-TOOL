@@ -4,6 +4,18 @@
 
 The repository contains a .NET 10 / WPF x64 preview application with six-workspace navigation, an asynchronous read-only device probe workflow, structured activity entries and a verified-tool resolver.
 
+## Offline-only import refactor under review (not yet verified)
+
+PR #1 is being revised after review of the product's trust boundary. The earlier direct-Google download experiment is being removed. The branch now aims to support only explicit user-selected local ZIP and directory imports.
+
+- No HTTP client, socket, DNS, telemetry, account, key-validation or auto-update feature is intended in the Community EXE.
+- ZIP import is constrained to the `platform-tools/` root, bounded by archive size, entry count and expanded size, and rejects traversal, duplicate names and links/reparse points.
+- Selected local payload files are staged through the existing SHA-256 package manager.
+- The generated SHA-256 values prove the staged files have not changed since import; they do not authenticate the original download source.
+- The static source audit is being extended to reject common application networking APIs and unreviewed app NuGet dependencies.
+
+**Status:** implementation is on `feat/integrated-platform-tools`; Windows CI for the revised branch has not yet been confirmed. Do not treat these changes as a verified release until CI passes.
+
 ## Latest verified build
 
 - GitHub Actions run: [#81 — success](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52196410401)
