@@ -14,7 +14,7 @@ The Community application must not:
 - download tools or other executable content;
 - check for updates or fetch remote version metadata;
 - send telemetry, analytics, crash reports or diagnostic logs;
-- perform DNS lookups or open outbound TCP / UDP sockets;
+- perform DNS lookups or open TCP / UDP sockets to non-loopback destinations;
 - call remote APIs, remote configuration endpoints or license services;
 - silently launch network-capable helper commands.
 
@@ -24,10 +24,13 @@ No network feature should be added to this release line without a separately rev
 
 - USB communication with a connected Android device through locally installed host tools.
 - Local file and directory selection, ZIP inspection, extraction to a temporary local directory and local SHA-256 verification.
-- Local process launch of approved, hash-verified ADB / Fastboot binaries.
+- Local process launch of user-imported, hash-verified ADB / Fastboot binaries.
 - Local settings and activity records.
+- A transient TCP listener bound explicitly to `IPAddress.Loopback` and port 0, used only to reserve an available local port for an isolated ADB server instance.
 
-USB device communication is distinct from application-to-internet communication.
+USB device communication is distinct from application-to-internet communication. The ADB server communicates with its client through localhost; Android's documentation describes the default ADB server as listening on local TCP port 5037. AETHER uses a separate ephemeral loopback port rather than a pre-existing global ADB server, passes `ADB_MDNS=0` to the ADB process, and sends `kill-server` to that same isolated port after each probe. The temporary local server is intended to be stopped even when a probe fails or is cancelled.
+
+Android documents mDNS as the discovery mechanism for wireless-debugging devices, and documents that `ADB_MDNS=1` enables mDNS when disabled. AETHER sets the variable to `0` for the isolated probe. References: [ADB architecture and local server](https://developer.android.com/tools/adb) · [ADB mDNS configuration](https://developer.android.google.cn/tools/adb?hl=en).
 
 ## Tool import
 
@@ -44,7 +47,7 @@ The ZIP importer enforces:
 
 The importer extracts only ADB, Fastboot, adjacent DLLs other than Windows system `WINUSB.DLL`, license / notice files and `source.properties`. Other executables are not copied.
 
-SHA-256 hashes are calculated over the staged local files and checked before execution. This protects the staged package against later modification; it does not authenticate the original archive or establish its provenance. Users must import packages from sources they trust.
+SHA-256 hashes are calculated over the staged local files and checked before execution. This protects the staged package against later modification; it does not authenticate the original archive or establish its provenance. A user-supplied executable is not sandboxed by this application, so users must import packages from sources they trust. AETHER's own source-level network restrictions cannot prove that an arbitrary modified ADB binary has no independent network behavior.
 
 ## Audit requirements
 
