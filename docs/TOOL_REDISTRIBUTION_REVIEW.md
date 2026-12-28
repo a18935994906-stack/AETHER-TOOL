@@ -7,6 +7,8 @@ Scope: Windows x64 host tools required for read-only device enumeration in AETHE
 
 Do not redistribute the complete Android SDK or copy the entire Platform-Tools archive blindly into AETHER TOOL. A minimal, pinned Platform-Tools payload may be technically feasible, but each executable, DLL and statically linked dependency must be mapped to its upstream component and applicable license before packaging. This is a technical engineering review, not legal advice.
 
+The Community application will not fetch Platform-Tools from Google or any mirror. The user must choose a local ZIP or extracted directory. Any future online acquisition feature would require a separate product decision and explicit user disclosure; it is out of scope for the current Community build.
+
 No ADB or Fastboot binaries are currently included in the preview. Their manifest hashes remain empty, so the application correctly reports that device scanning cannot run.
 
 ## Official source facts
@@ -26,9 +28,11 @@ No ADB or Fastboot binaries are currently included in the preview. Their manifes
 
 ## Interim local staging path
 
-A user-selected local Platform-Tools folder can be imported into `%LOCALAPPDATA%\\AETHER TOOL` for local validation. The application copies only `adb.exe`, `fastboot.exe`, adjacent DLLs (excluding `WINUSB.DLL`), `NOTICE` / `LICENSE` files and `source.properties`. It records a source version if supplied and generates SHA-256 values from the copied bytes.
+A user-selected local Platform-Tools ZIP or extracted folder can be imported into `%LOCALAPPDATA%\\AETHER TOOL` for local validation. The application copies only `adb.exe`, `fastboot.exe`, adjacent DLLs (excluding `WINUSB.DLL`), `NOTICE` / `LICENSE` files and `source.properties`. It records a source version if supplied and generates SHA-256 values from the copied bytes.
 
-This is a local user-supplied staging workflow, not a redistributed tool bundle and not proof of binary provenance. The user must obtain the files from a trusted official source. The program does not automatically download or authenticate the source archive. This path permits device testing while the public-bundle redistribution review remains open.
+ZIP import is restricted to files directly under the `platform-tools/` root. It rejects path traversal, duplicate names, symbolic links / reparse points, excessive entry counts and oversized archives or expanded content. Unneeded executables are not extracted.
+
+This is a local user-supplied staging workflow, not a redistributed tool bundle and not proof of binary provenance. The user must obtain the files from a source they trust. The program does not automatically download or authenticate the source archive. SHA-256 records the bytes staged locally; it does not prove the package's origin. This path permits device testing while the public-bundle redistribution review remains open.
 
 ## Proposed Windows payload
 
