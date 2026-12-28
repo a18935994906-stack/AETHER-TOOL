@@ -26,9 +26,11 @@ public partial class MainWindow : Window
             bundledToolResolver);
         var processRunner = new ProcessRunner();
         var deviceProbeService = new DeviceProbeService(toolResolver, processRunner);
+        var edlProbeService = new EdlProbeService(toolResolver, processRunner);
         _toolPackageManager = new ToolPackageManager(userToolRoot);
 
-        DataContext = new MainWindowViewModel(deviceProbeService, _toolPackageManager);
+        DataContext = new MainWindowViewModel(
+            deviceProbeService, _toolPackageManager, edlProbeService);
     }
 
     private async void ImportToolsZip_Click(object sender, RoutedEventArgs e)
