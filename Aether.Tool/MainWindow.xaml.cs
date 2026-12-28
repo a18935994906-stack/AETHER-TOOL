@@ -17,9 +17,13 @@ public partial class MainWindow : Window
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "AETHER TOOL");
 
+        var embeddedToolResolver = new EmbeddedToolResolver();
         var userToolResolver = new ToolResolver(userToolRoot);
         var bundledToolResolver = new ToolResolver();
-        var toolResolver = new CompositeToolResolver(userToolResolver, bundledToolResolver);
+        var toolResolver = new CompositeToolResolver(
+            embeddedToolResolver,
+            userToolResolver,
+            bundledToolResolver);
         var processRunner = new ProcessRunner();
         var deviceProbeService = new DeviceProbeService(toolResolver, processRunner);
         _toolPackageManager = new ToolPackageManager(userToolRoot);
