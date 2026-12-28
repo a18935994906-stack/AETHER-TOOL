@@ -279,19 +279,20 @@
                                         <TextBlock Text="应用信息" FontSize="17" FontWeight="SemiBold"/>
                                         <TextBlock Text="版本：0.3.0 · Windows x64 Preview" FontSize="12" Margin="0,12,0,6"/>
                                         <TextBlock Text=".NET 10 / WPF · 自包含单文件发布" FontSize="12" Opacity="0.65"/>
-                                        <TextBlock Text="驱动由用户自行安装；ADB / Fastboot 可从官方源安装。" FontSize="12" Opacity="0.65" Margin="0,12,0,0"/>
+                                        <TextBlock Text="驱动由用户自行安装；工具仅从本地 ZIP 或目录导入。" FontSize="12" Opacity="0.65" Margin="0,12,0,0"/>
                                     </StackPanel>
                                 </Border>
                                 <Border Grid.Column="1" Style="{StaticResource PanelStyle}" Margin="8,0,0,0">
                                     <StackPanel>
                                         <TextBlock Text="工具完整性" FontSize="17" FontWeight="SemiBold"/>
                                         <TextBlock Text="{Binding DataContext.ToolPackageStatus, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="12" Margin="0,12,0,10" TextWrapping="Wrap"/>
-                                        <Button Content="下载并安装官方 ADB / Fastboot" Click="InstallOfficialTools_Click"
+                                        <Button Content="从本地 ZIP 导入 Platform-Tools" Click="ImportToolsZip_Click"
+                                                IsEnabled="{Binding DataContext.CanImportTools, RelativeSource={RelativeSource AncestorType=Window}}"
                                                 Style="{StaticResource ActionButtonStyle}" HorizontalAlignment="Left"/>
                                         <Button Content="高级：从本地目录导入" Click="ImportTools_Click"
                                                 IsEnabled="{Binding DataContext.CanImportTools, RelativeSource={RelativeSource AncestorType=Window}}"
                                                 Margin="0,8,0,0" Padding="12,7" HorizontalAlignment="Left"/>
-                                        <TextBlock Text="首次安装时，从 Google 官方服务器获取固定版本 Platform-Tools 37.0.3，校验官方仓库 SHA-1 后安装到当前用户目录，并为本地文件生成 SHA-256 清单。安装前会显示许可确认。该方式不把 Google 工具二进制重新分发到 AETHER TOOL 发布包。" FontSize="11" TextWrapping="Wrap" Opacity="0.7" Margin="0,12,0,0"/>
+                                        <TextBlock Text="工具安装完全离线：选择本机已有的 Platform-Tools ZIP，或直接选择包含 adb.exe 与 fastboot.exe 的目录。程序不会联网下载、检查更新或在后台请求服务器；导入内容会在本地生成 SHA-256 清单，执行前逐项校验。ZIP 导入会限制目录结构、条目数量和展开大小。" FontSize="11" TextWrapping="Wrap" Opacity="0.7" Margin="0,12,0,0"/>
                                         <TextBlock Text="只导入可信来源的工具：这些本机可执行文件会在设备探测时运行。驱动仍由用户自行安装。" FontSize="11" TextWrapping="Wrap" Opacity="0.58" Margin="0,8,0,0"/>
                                     </StackPanel>
                                 </Border>
