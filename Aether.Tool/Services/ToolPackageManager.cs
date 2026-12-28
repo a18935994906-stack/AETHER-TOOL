@@ -96,7 +96,7 @@ public sealed class ToolPackageManager
                 var normalizedName = entry.FullName.Replace('\\', '/');
                 if (string.IsNullOrWhiteSpace(normalizedName)
                     || normalizedName.StartsWith("/", StringComparison.Ordinal)
-                    || normalizedName.Contains(':', StringComparison.Ordinal)
+                    || normalizedName.Contains(':')
                     || normalizedName.Contains('\0'))
                     throw new InvalidDataException("ZIP 中包含不安全的路径。");
 
