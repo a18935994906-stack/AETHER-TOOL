@@ -125,8 +125,8 @@ public sealed class MainWindowViewModel : ObservableObject
             return;
 
         IsProbing = true;
-        AddLog("RUN", "开始只读设备枚举。");
-        ProbeDetails = "正在检查已验证的本地工具并枚举设备…";
+        AddLog("RUN", "检查本地工具状态并尝试只读设备枚举。");
+        ProbeDetails = "正在检查工具完整性；只有通过校验且成功启动的工具才会执行设备扫描…";
 
         try
         {
