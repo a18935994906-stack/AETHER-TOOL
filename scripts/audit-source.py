@@ -55,6 +55,22 @@ for path in list((ROOT / "Aether.Tool").rglob("*.xaml")) + list((ROOT / "Aether.
 project = (ROOT / "Aether.Tool/Aether.Tool.csproj").read_text(encoding="utf-8")
 check("<TargetFramework>net10.0-windows</TargetFramework>" in project, ".NET 10 Windows target missing")
 check("<UseWPF>true</UseWPF>" in project, "WPF is not enabled")
+check("<PackageReference" not in project, "Application project must not add unreviewed external NuGet dependencies")
+
+network_api_patterns = [
+    (r"\bHttpClient\b", "HttpClient"),
+    (r"\bWebClient\b", "WebClient"),
+    (r"\bHttpWebRequest\b", "HttpWebRequest"),
+    (r"\bWebRequest\b", "WebRequest"),
+    (r"\b(?:Socket|TcpClient|UdpClient|NetworkStream)\b", "socket networking"),
+    (r"\bDns\.", "DNS lookup"),
+    (r"\bSystem\.Net\.(?:Http|Sockets|Dns)\b", "System.Net networking"),
+]
+for source_path in (ROOT / "Aether.Tool").rglob("*.cs"):
+    source_text = source_path.read_text(encoding="utf-8")
+    for pattern, label in network_api_patterns:
+        check(re.search(pattern, source_text) is None,
+              f"Application source must remain offline; found {label} in {source_path.relative_to(ROOT)}")
 check("<PlatformTarget>x64</PlatformTarget>" in project, "x64 platform target missing")
 check("tool-manifest.json" in project and "CopyToOutputDirectory" in project, "Tool manifest is not copied to output")
 
@@ -114,6 +130,11 @@ check('Content="{Binding SelectedNavigationItem.Id}"' in main_xaml,
       "Workspace content must follow the selected navigation item")
 package_manager = (ROOT / "Aether.Tool/Services/ToolPackageManager.cs").read_text(encoding="utf-8")
 check("SHA256.HashDataAsync" in package_manager, "User-imported tool files must be hashed")
+check("ImportFromZipAsync" in package_manager, "Offline Platform-Tools ZIP import is missing")
+check("ZipArchive" in package_manager, "ZIP import must use archive parsing rather than shell extraction")
+check("MaxArchiveEntries" in package_manager and "MaxExpandedArchiveBytes" in package_manager,
+      "ZIP entry count and expanded-size limits are missing")
+check("ExternalAttributes" in package_manager, "ZIP symlink/reparse-point checks are missing")
 check('Path.Combine(_rootDirectory, "Assets", "Tools", "tool-manifest.json")' in package_manager,
       "User-imported tool manifest must be stored in the managed user-data root")
 check('WINUSB.DLL' in package_manager, "Windows system WINUSB.DLL must not be copied into the app data package")
@@ -126,8 +147,18 @@ check("RejectsMissingFastbootWithoutReplacingManifest" in package_tests,
       "Tool import must test rejection of incomplete packages")
 check("ImportFromDirectoryAsync_StagesOnlyToolsDllsAndNoticesWithHashes" in package_tests,
       "Tool import payload and hash test missing")
+for test_name in ("ImportFromZipAsync_StagesOnlyPlatformToolsPayloadWithHashes",
+                  "ImportFromZipAsync_RejectsPathTraversal",
+                  "ImportFromZipAsync_RejectsCaseInsensitiveDuplicateEntries",
+                  "ImportFromZipAsync_RejectsArchiveWithoutFastboot"):
+    check(test_name in package_tests, f"ZIP importer security test missing: {test_name}")
 check('Click="ImportTools_Click"' in main_xaml,
-      "Settings workspace must expose the local Platform-Tools import action")
+      "Settings workspace must expose the local Platform-Tools directory import action")
+check('Click="ImportToolsZip_Click"' in main_xaml,
+      "Settings workspace must expose the local Platform-Tools ZIP import action")
+check("InstallOfficialTools_Click" not in main_xaml and "下载并安装官方" not in main_xaml,
+      "Online installer UI must not be exposed in the offline Community build")
+check("ImportToolsFromZipAsync" in view_model, "ViewModel ZIP import path missing")
 
 for page in ("home", "device", "fastboot", "edl", "backup", "settings"):
     check(f'<DataTrigger Binding="{{Binding}}" Value="{page}">' in main_xaml,
@@ -158,4 +189,4 @@ if errors:
     for error in errors:
         print(f"ERROR: {error}")
     sys.exit(1)
-print("Audit scope: XML structure, WPF target, manifest, hash-gated tool resolution, process safety, read-only probe boundary and workspace entries.")
+print("Audit scope: XML structure, WPF target, offline-only application networking boundary, manifest, hash-gated tool resolution, ZIP import safety, process safety, read-only probe boundary and workspace entries.")
