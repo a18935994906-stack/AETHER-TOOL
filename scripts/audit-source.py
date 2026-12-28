@@ -81,6 +81,8 @@ check("EmbeddedResource" in project and "Aether.Toolchain.manifest.json" in proj
       "Embedded toolchain manifest must be embedded into the EXE")
 check("Assets\\EmbeddedToolchain\\**\\*" in project,
       "Embedded tool payload files must be included in the EXE")
+check("Aether.Toolchain.%(RecursiveDir)%(Filename)%(Extension)" in project,
+      "Embedded tool resource names must use a stable manifest prefix")
 
 runner = (ROOT / "Aether.Tool/Services/ProcessRunner.cs").read_text(encoding="utf-8")
 check("UseShellExecute = false" in runner, "Process runner must not use shell execution")
@@ -97,6 +99,10 @@ check("IncrementalHash.CreateHash" in embedded_resolver and "FixedTimeEquals" in
       "Embedded tool extraction must verify SHA-256 before promotion")
 check("Directory.Move(stagingDirectory, toolDirectory)" in embedded_resolver,
       "Embedded tool extraction must promote a staged directory atomically")
+check("256L * 1024 * 1024" in embedded_resolver and "512L * 1024 * 1024" in embedded_resolver,
+      "Embedded tool extraction must enforce per-file and total size caps")
+check("char.IsAsciiLetterOrDigit" in embedded_resolver,
+      "Embedded tool IDs must be restricted to safe identifiers")
 check("Path.GetFullPath" in resolver, "Normalized path validation missing")
 check("Path.IsPathRooted" in resolver, "Absolute tool paths must be rejected")
 check("TryGetProperty" in resolver, "Manifest fields must be validated without unsafe property access")
@@ -136,6 +142,8 @@ except (json.JSONDecodeError, OSError) as exc:
 
 workflow = (ROOT / ".github/workflows/windows-build.yml")
 check(workflow.is_file(), "Windows build workflow missing")
+check("prepare-embedded-toolchain.ps1" in workflow_text,
+      "Build workflow must stage and hash embedded tool resources before compilation")
 workflow_text = workflow.read_text(encoding="utf-8")
 check("-p:DebugType=None" in workflow_text and "-p:DebugSymbols=false" in workflow_text,
       "Preview package must exclude PDB debug symbols")
