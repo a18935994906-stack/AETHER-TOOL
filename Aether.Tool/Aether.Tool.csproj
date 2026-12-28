@@ -16,5 +16,10 @@
   </PropertyGroup>
   <ItemGroup>
     <None Update="Assets\Tools\tool-manifest.json" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Assets\EmbeddedToolchain\manifest.json"
+                      LogicalName="Aether.Toolchain.manifest.json" />
+    <EmbeddedResource Include="Assets\EmbeddedToolchain\**\*"
+                      Exclude="Assets\EmbeddedToolchain\manifest.json"
+                      LogicalName="Aether.Toolchain.%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
