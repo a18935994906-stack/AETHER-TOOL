@@ -17,5 +17,10 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Aether.Tool\Aether.Tool.csproj" />
+    <EmbeddedResource Include="Fixtures\EmbeddedToolchain\manifest.json"
+                      LogicalName="Aether.Tests.EmbeddedToolchain.manifest.json" />
+    <EmbeddedResource Include="Fixtures\EmbeddedToolchain\**\*"
+                      Exclude="Fixtures\EmbeddedToolchain\manifest.json"
+                      LogicalName="Aether.Tests.EmbeddedToolchain.%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
