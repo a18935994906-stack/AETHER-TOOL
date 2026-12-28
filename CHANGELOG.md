@@ -2,6 +2,13 @@
 
 ## v0.3.0 — Windows x64 Preview
 
+### Run #76 — documentation-synchronized validation
+
+- Rebuilt the documentation-synchronized source line on Windows x64.
+- Verified source audit, Restore, WPF Build, xUnit tests, self-contained publish, SHA-256 generation and Artifact upload.
+- Artifact ZIP SHA-256: `f111923935d262f7be6ea6745ac1f37cc188ab539182dfb582f2a9867059ec2f`.
+- EXE SHA-256: `b61fe0295b065ceec6b7cc6ef038551d0cde3ccd445222344b4bc6458ef22320`.
+
 ### Run #75 — verified probe diagnostics
 
 - Added injectable interfaces for tool resolution and process execution.
