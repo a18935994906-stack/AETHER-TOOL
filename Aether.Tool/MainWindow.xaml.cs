@@ -1,4 +1,6 @@
+using System.IO;
 using System.Windows;
+using Microsoft.Win32;
 using Aether.Tool.Services;
 using Aether.Tool.ViewModels;
 
@@ -10,9 +12,39 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
-        var toolResolver = new ToolResolver();
+        var userToolRoot = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "AETHER TOOL");
+
+        var userToolResolver = new ToolResolver(userToolRoot);
+        var bundledToolResolver = new ToolResolver();
+        var toolResolver = new CompositeToolResolver(userToolResolver, bundledToolResolver);
         var processRunner = new ProcessRunner();
         var deviceProbeService = new DeviceProbeService(toolResolver, processRunner);
-        DataContext = new MainWindowViewModel(deviceProbeService);
+        var toolPackageManager = new ToolPackageManager(userToolRoot);
+
+        DataContext = new MainWindowViewModel(deviceProbeService, toolPackageManager);
+    }
+
+    private async void ImportTools_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "选择官方 Platform-Tools 文件夹中的 adb.exe",
+            Filter = "ADB executable (adb.exe)|adb.exe",
+            FileName = "adb.exe",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        if (DataContext is MainWindowViewModel viewModel)
+        {
+            var sourceDirectory = Path.GetDirectoryName(dialog.FileName);
+            if (!string.IsNullOrWhiteSpace(sourceDirectory))
+                await viewModel.ImportToolsFromDirectoryAsync(sourceDirectory);
+        }
     }
 }

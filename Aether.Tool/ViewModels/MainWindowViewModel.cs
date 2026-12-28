@@ -8,6 +8,7 @@ namespace Aether.Tool.ViewModels;
 public sealed class MainWindowViewModel : ObservableObject
 {
     private readonly DeviceProbeService _deviceProbeService;
+    private readonly ToolPackageManager _toolPackageManager;
     private NavigationItem? _selectedNavigationItem;
     private string _deviceSummary = "尚未扫描设备";
     private string _adbStatus = "等待探测";
@@ -15,11 +16,18 @@ public sealed class MainWindowViewModel : ObservableObject
     private string _edlStatus = "未接入真实设备探测";
     private string _probeDetails = "连接设备后，点击“扫描设备”。";
     private string _lastProbeTime = "从未扫描";
+    private string _toolPackageStatus;
     private bool _isProbing;
+    private bool _isImportingTools;
 
-    public MainWindowViewModel(DeviceProbeService deviceProbeService)
+    public MainWindowViewModel(
+        DeviceProbeService deviceProbeService,
+        ToolPackageManager toolPackageManager)
     {
         _deviceProbeService = deviceProbeService;
+        _toolPackageManager = toolPackageManager;
+        _toolPackageStatus = toolPackageManager.GetInstalledSummary();
+
         NavigationItems = new ObservableCollection<NavigationItem>
         {
             new("home", "⌂", "首页概览", "设备连接状态、协议工具状态与最近活动。"),
@@ -37,8 +45,9 @@ public sealed class MainWindowViewModel : ObservableObject
             new(DateTime.Now.ToString("HH:mm:ss"), "INFO", "当前版本仅执行只读设备枚举。")
         };
 
-        RefreshDevicesCommand = new AsyncRelayCommand(RefreshDevicesAsync, () => !IsProbing);
-        AddLog("INFO", "工具清单已加载；当前预览未附带 ADB / Fastboot 二进制。");
+        RefreshDevicesCommand = new AsyncRelayCommand(
+            RefreshDevicesAsync, () => !IsProbing && !IsImportingTools);
+        AddLog("INFO", _toolPackageStatus);
     }
 
     public ObservableCollection<NavigationItem> NavigationItems { get; }
@@ -109,19 +118,71 @@ public sealed class MainWindowViewModel : ObservableObject
         private set => SetProperty(ref _lastProbeTime, value);
     }
 
+    public string ToolPackageStatus
+    {
+        get => _toolPackageStatus;
+        private set => SetProperty(ref _toolPackageStatus, value);
+    }
+
+    public bool IsImportingTools
+    {
+        get => _isImportingTools;
+        private set
+        {
+            if (SetProperty(ref _isImportingTools, value))
+            {
+                RefreshDevicesCommand.NotifyCanExecuteChanged();
+                OnPropertyChanged(nameof(CanImportTools));
+            }
+        }
+    }
+
+    public bool CanImportTools => !IsImportingTools && !IsProbing;
+
     public bool IsProbing
     {
         get => _isProbing;
         private set
         {
             if (SetProperty(ref _isProbing, value))
+            {
                 RefreshDevicesCommand.NotifyCanExecuteChanged();
+                OnPropertyChanged(nameof(CanImportTools));
+            }
+        }
+    }
+
+    public async Task ImportToolsFromDirectoryAsync(string sourceDirectory)
+    {
+        if (IsImportingTools || IsProbing)
+            return;
+
+        IsImportingTools = true;
+        ToolPackageStatus = "正在导入用户选择的工具文件并计算 SHA-256…";
+        AddLog("RUN", "开始导入本地 Platform-Tools；不会联网下载工具。");
+
+        try
+        {
+            var result = await _toolPackageManager.ImportFromDirectoryAsync(sourceDirectory);
+            ToolPackageStatus =
+                $"已导入 Platform-Tools {result.PackageVersion}（{result.ImportedFileCount} 个文件）；执行前会逐项校验 SHA-256。";
+            AddLog("INFO",
+                $"本地工具包导入完成：版本 {result.PackageVersion}，指纹 {result.PackageFingerprint[..12]}。");
+        }
+        catch (Exception ex)
+        {
+            ToolPackageStatus = "工具导入失败：" + ex.Message;
+            AddLog("ERROR", ToolPackageStatus);
+        }
+        finally
+        {
+            IsImportingTools = false;
         }
     }
 
     private async Task RefreshDevicesAsync()
     {
-        if (IsProbing)
+        if (IsProbing || IsImportingTools)
             return;
 
         IsProbing = true;

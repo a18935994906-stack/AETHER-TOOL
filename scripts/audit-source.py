@@ -32,7 +32,10 @@ required = [
     "Aether.Tool/Services/IToolResolver.cs",
     "Aether.Tool/Services/IProcessRunner.cs",
     "Aether.Tool/Services/DeviceOutputParser.cs",
+    "Aether.Tool/Services/CompositeToolResolver.cs",
+    "Aether.Tool/Services/ToolPackageManager.cs",
     "Aether.Tool.Tests/DeviceProbeServiceTests.cs",
+    "Aether.Tool.Tests/ToolPackageManagerTests.cs",
     "Aether.Tool.Tests/Aether.Tool.Tests.csproj",
     "Aether.Tool.Tests/DeviceOutputParserTests.cs",
     "Aether.Tool.Tests/ToolResolverTests.cs",
@@ -109,6 +112,23 @@ main_vm = (ROOT / "Aether.Tool/ViewModels/MainWindowViewModel.cs").read_text(enc
 main_xaml = (ROOT / "Aether.Tool/MainWindow.xaml").read_text(encoding="utf-8")
 check('Content="{Binding SelectedNavigationItem.Id}"' in main_xaml,
       "Workspace content must follow the selected navigation item")
+package_manager = (ROOT / "Aether.Tool/Services/ToolPackageManager.cs").read_text(encoding="utf-8")
+check("SHA256.HashDataAsync" in package_manager, "User-imported tool files must be hashed")
+check('Path.Combine(_rootDirectory, "Assets", "Tools", "tool-manifest.json")' in package_manager,
+      "User-imported tool manifest must be stored in the managed user-data root")
+check('WINUSB.DLL' in package_manager, "Windows system WINUSB.DLL must not be copied into the app data package")
+check("fastboot.exe" in package_manager and "adb.exe" in package_manager,
+      "Local tool import must require both ADB and Fastboot")
+check("CompositeToolResolver" in (ROOT / "Aether.Tool/MainWindow.xaml.cs").read_text(encoding="utf-8"),
+      "Application must resolve user-staged tools before bundled tools")
+package_tests = (ROOT / "Aether.Tool.Tests/ToolPackageManagerTests.cs").read_text(encoding="utf-8")
+check("RejectsMissingFastbootWithoutReplacingManifest" in package_tests,
+      "Tool import must test rejection of incomplete packages")
+check("ImportFromDirectoryAsync_StagesOnlyToolsDllsAndNoticesWithHashes" in package_tests,
+      "Tool import payload and hash test missing")
+check('Click="ImportTools_Click"' in main_xaml,
+      "Settings workspace must expose the local Platform-Tools import action")
+
 for page in ("home", "device", "fastboot", "edl", "backup", "settings"):
     check(f'<DataTrigger Binding="{{Binding}}" Value="{page}">' in main_xaml,
           f"Dedicated workspace content trigger missing: {page}")

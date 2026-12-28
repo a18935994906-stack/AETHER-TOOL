@@ -285,9 +285,12 @@
                                 <Border Grid.Column="1" Style="{StaticResource PanelStyle}" Margin="8,0,0,0">
                                     <StackPanel>
                                         <TextBlock Text="工具完整性" FontSize="17" FontWeight="SemiBold"/>
-                                        <TextBlock Text="ADB / Fastboot 当前未随预览包提供。" FontSize="12" Margin="0,12,0,6"/>
-                                        <TextBlock Text="工具解析器只允许应用目录内、且 SHA-256 与清单匹配的文件执行。" FontSize="12" TextWrapping="Wrap" Opacity="0.7"/>
-                                        <TextBlock Text="下载源、语言、主题与简洁/标准/高级模式切换尚未实现。" FontSize="12" TextWrapping="Wrap" Opacity="0.58" Margin="0,12,0,0"/>
+                                        <TextBlock Text="{Binding DataContext.ToolPackageStatus, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="12" Margin="0,12,0,10" TextWrapping="Wrap"/>
+                                        <Button Content="选择 adb.exe 并导入同目录工具" Click="ImportTools_Click"
+                                                IsEnabled="{Binding DataContext.CanImportTools, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                Style="{StaticResource ActionButtonStyle}" HorizontalAlignment="Left"/>
+                                        <TextBlock Text="请选择从官方 Android Developers 来源自行取得并解压的 Platform-Tools 目录。程序会复制 adb.exe、fastboot.exe、相邻 DLL、NOTICE / LICENSE 和版本元数据到本机用户数据目录，不会联网下载，也不会将这些文件打入公开预览包。" FontSize="11" TextWrapping="Wrap" Opacity="0.7" Margin="0,12,0,0"/>
+                                        <TextBlock Text="只导入可信来源的工具：这些本机可执行文件会在设备探测时运行。驱动仍由用户自行安装。" FontSize="11" TextWrapping="Wrap" Opacity="0.58" Margin="0,8,0,0"/>
                                     </StackPanel>
                                 </Border>
                             </Grid>
