@@ -5,7 +5,7 @@ using System.Text.Json;
 
 namespace Aether.Tool.Services;
 
-public sealed class ToolResolver
+public sealed class ToolResolver : IToolResolver
 {
     private readonly string _baseDirectory;
 
