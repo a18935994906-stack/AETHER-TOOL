@@ -56,28 +56,27 @@ jobs:
           cp build/qdl.exe ../build-tools/qdl/qdl.exe
           cp LICENSE ../build-tools/qdl/LICENSE
           ldd build/qdl.exe | awk '$2 == "=>" && $3 ~ /^\/ucrt64\// {print $3}' | sort -u > ../build-tools/qdl/runtime-dlls.txt
-          while IFS= read -r dll; do
-            test -f "$dll"
-            cp "$dll" ../build-tools/qdl/
-          done < ../build-tools/qdl/runtime-dlls.txt
-          rm ../build-tools/qdl/runtime-dlls.txt
           {
             echo "Third-party runtime license inventory"
             echo "QDL source: https://github.com/qualcomm/qdl/tree/v2.9.1"
             echo "QDL license: BSD-3-Clause (see LICENSE)"
-            for dll in ../build-tools/qdl/*.dll; do
-              [ -f "$dll" ] || continue
-              package=$(pacman -Qo "$dll" | sed -E 's/^.* is owned by ([^ ]+)$/\1/')
+          } > ../build-tools/qdl/THIRD-PARTY-NOTICES.txt
+          while IFS= read -r dll; do
+            test -f "$dll"
+            cp "$dll" ../build-tools/qdl/
+            package=$(pacman -Qoq "$dll")
+            {
               echo
-              echo "===== $dll — MSYS2 package: $package ====="
+              echo "===== $(basename "$dll") — MSYS2 package: $package ====="
               license_dir="/ucrt64/share/licenses/$package"
               if [ -d "$license_dir" ]; then
                 find "$license_dir" -maxdepth 2 -type f -print -exec cat {} \;
               else
                 echo "NOTICE: no package license directory found; release review required."
               fi
-            done
-          } > ../build-tools/qdl/THIRD-PARTY-NOTICES.txt
+            } >> ../build-tools/qdl/THIRD-PARTY-NOTICES.txt
+          done < ../build-tools/qdl/runtime-dlls.txt
+          rm ../build-tools/qdl/runtime-dlls.txt
 
       - name: Upload QDL host payload
         uses: actions/upload-artifact@v4
