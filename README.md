@@ -7,16 +7,16 @@ A Windows desktop workbench for Android device engineering and maintenance. AETH
 
 ## v0.3.0 Windows x64 Preview
 
-**Latest verified CI build: Run #60 passed**
+**Latest verified CI build: Run #75 passed**
 
 - Target: Windows x64
 - UI: .NET 10 / WPF
 - Packaging: self-contained, single-file EXE
-- Build: [GitHub Actions run #60](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52193171481)
-- Artifact: `AETHER-TOOL-Windows-x64-preview` (Artifact ID `18007844165`)
-- Published EXE SHA-256: `0a8ac67929464494b9eab733fbb13801c81c41110567038b82f7b6176175f3a5`
+- Build: [GitHub Actions run #75](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52195372401)
+- Artifact: `AETHER-TOOL-Windows-x64-preview` (Artifact ID `18011465011`)
+- Published EXE SHA-256: `bef99b906c305a5ff563eded8aeeefaa5f20f5eaa1b4c4479b55bd0baa541e5c`
 
-The run completed source audit, restore, WPF build, xUnit tests, publish, checksum generation and artifact upload. The downloaded ZIP digest and EXE SHA-256 were both verified. The preview archive contains no PDB debug-symbol file.
+Run #75 completed source audit, restore, WPF build, xUnit tests, publish, checksum generation and artifact upload. The downloaded ZIP digest matches the GitHub artifact digest, and the EXE hash matches the included checksum file. The preview archive contains no PDB debug-symbol file.
 
 ## Current workspaces
 
@@ -37,7 +37,7 @@ The UI contains separate content surfaces for all six workspaces rather than reu
 - Background process runner using discrete argument tokens and no shell execution.
 - Process timeout handling and process-tree termination.
 - Local tool manifest with normalized-path checks and SHA-256 verification.
-- Explicit unavailable/partial/completed probe states, so missing tools cannot be reported as zero connected devices.
+- Explicit unavailable/partial/completed probe states, so missing tools cannot be reported as zero connected devices.\n- Independent ADB/Fastboot probe handling; a failure to start one tool does not block the other probe.\n- ADB status distinguishes authorized, unauthorized and offline rows.\n- Service-level xUnit tests for missing tools, partial probes, unauthorized devices and tool-start failure.
 - xUnit coverage for ADB/Fastboot output parsing and ToolResolver hash/path/manifest validation.
 - Read-only ADB discovery through `adb devices -l` and Fastboot discovery through `fastboot devices`.
 - Windows x64 CI build, self-contained single-file publish and SHA-256 generation.
@@ -51,7 +51,7 @@ The UI contains separate content surfaces for all six workspaces rather than reu
 - The application does not install USB drivers.
 - No physical-device compatibility or Windows DPI test is claimed yet.
 
-A successful CI build validates compilation and packaging only; it does not validate hardware support. The current preview still omits the ADB/Fastboot executables and deliberately leaves their hashes empty, so it cannot yet enumerate a physical device.
+A successful CI build validates compilation and packaging only; it does not validate hardware support. The current preview still omits the ADB/Fastboot executables and deliberately leaves their hashes empty, so it cannot yet enumerate a physical device. These changes improve diagnostic accuracy but are not evidence of successful USB hardware detection.
 
 ## Build locally
 

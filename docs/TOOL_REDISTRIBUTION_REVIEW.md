@@ -51,7 +51,7 @@ Do not include unrelated SDK utilities such as filesystem tools, emulator tools 
 
 ## Current blockers
 
-- The exact Windows archive has not yet been fetched and inspected in the AETHER TOOL build pipeline.
+- The exact Windows archive has not yet been fetched and inspected in the AETHER TOOL build pipeline; the local attempt to fetch it from this environment failed, so the file list and digest remain unverified here. A third-party package-manager hash is not accepted as official provenance.
 - DLL dependency closure and every shipped binary's licensing obligations have not yet been fully recorded.
 - No ADB or Fastboot binary is currently bundled. Device scanning therefore remains unavailable in the preview.
 - No physical Windows device test has been completed.

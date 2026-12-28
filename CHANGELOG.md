@@ -2,6 +2,19 @@
 
 ## v0.3.0 — Windows x64 Preview
 
+### Run #75 — verified probe diagnostics
+
+- Added injectable interfaces for tool resolution and process execution.
+- Reworked ADB and Fastboot probing so each tool reports missing, launch-failed, timed-out, non-zero-exit and completed states independently.
+- ADB status now differentiates authorized, unauthorized and offline device rows.
+- A Fastboot probe continues even if ADB fails to start.
+- Added four DeviceProbeService tests; parser and ToolResolver tests remain in the CI gate.
+- Corrected diagnostic logging so a missing/unlaunchable tool cannot masquerade as a zero-device scan.
+- Verified all changes in [GitHub Actions Run #75](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52195372401).
+- Artifact ZIP SHA-256: `212318d1df82e4836554facb6018d754757ced637e9ae22d7789666a8e5ba251`.
+- EXE SHA-256: `bef99b906c305a5ff563eded8aeeefaa5f20f5eaa1b4c4479b55bd0baa541e5c`.
+
+
 ### Run #58–#60 verified updates
 
 - Fixed misleading device enumeration results: unavailable tools now produce an unknown/not-scanned state instead of a false numeric zero.
