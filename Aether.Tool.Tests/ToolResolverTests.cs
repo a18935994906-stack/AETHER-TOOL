@@ -119,10 +119,13 @@ public sealed class ToolResolverTests
 
     private sealed class ResolverFixture : IDisposable
     {
+        private readonly string _testDirectory;
+
         public ResolverFixture()
         {
-            Root = Path.Combine(
+            _testDirectory = Path.Combine(
                 Path.GetTempPath(), "AetherToolResolverTests", Guid.NewGuid().ToString("N"));
+            Root = Path.Combine(_testDirectory, "app");
             ToolPath = Path.Combine(Root, "tools", "adb.exe");
             Directory.CreateDirectory(Path.GetDirectoryName(ToolPath)!);
             Directory.CreateDirectory(Path.Combine(Root, "Assets", "Tools"));
@@ -161,13 +164,8 @@ public sealed class ToolResolverTests
         {
             try
             {
-                if (Directory.Exists(Root))
-                    Directory.Delete(Root, recursive: true);
-
-                var outsideDirectory = Path.Combine(
-                    Path.GetDirectoryName(Root)!, "outside-tools");
-                if (Directory.Exists(outsideDirectory))
-                    Directory.Delete(outsideDirectory, recursive: true);
+                if (Directory.Exists(_testDirectory))
+                    Directory.Delete(_testDirectory, recursive: true);
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
