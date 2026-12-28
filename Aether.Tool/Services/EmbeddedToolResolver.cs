@@ -105,8 +105,27 @@ public sealed class EmbeddedToolResolver : IToolResolver
 
             if (Directory.Exists(toolDirectory))
             {
+                var existingPackageValid = true;
+                foreach (var file in files)
+                {
+                    var existingPath = Path.Combine(toolDirectory, file.Name);
+                    if (!File.Exists(existingPath))
+                    {
+                        existingPackageValid = false;
+                        break;
+                    }
+
+                    await using var existingStream = File.OpenRead(existingPath);
+                    var existingHash = await SHA256.HashDataAsync(existingStream, cancellationToken);
+                    if (!CryptographicOperations.FixedTimeEquals(existingHash, file.Sha256))
+                    {
+                        existingPackageValid = false;
+                        break;
+                    }
+                }
+
                 var existingExecutable = Path.Combine(toolDirectory, executableName!);
-                if (File.Exists(existingExecutable))
+                if (existingPackageValid && File.Exists(existingExecutable))
                     return existingExecutable;
 
                 Directory.Delete(toolDirectory, recursive: true);
@@ -116,6 +135,7 @@ public sealed class EmbeddedToolResolver : IToolResolver
 
             try
             {
+                long totalExtractedBytes = 0;
                 foreach (var file in files)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
@@ -129,12 +149,18 @@ public sealed class EmbeddedToolResolver : IToolResolver
                         81920, FileOptions.Asynchronous | FileOptions.SequentialScan);
                     using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                     var buffer = new byte[81920];
+                    long copiedBytes = 0;
 
                     while (true)
                     {
                         var read = await resourceStream.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken);
                         if (read == 0)
                             break;
+
+                        copiedBytes += read;
+                        totalExtractedBytes += read;
+                        if (copiedBytes > 256L * 1024 * 1024 || totalExtractedBytes > 512L * 1024 * 1024)
+                            throw new InvalidDataException("内嵌工具资源超过解包安全上限。");
 
                         hash.AppendData(buffer, 0, read);
                         await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
