@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Aether.Tool.Services;
@@ -75,12 +76,104 @@ public sealed class ToolPackageManagerTests
         Assert.Equal(first.DestinationDirectory, second.DestinationDirectory);
     }
 
+    [Fact]
+    public async Task ImportFromZipAsync_StagesOnlyPlatformToolsPayloadWithHashes()
+    {
+        using var fixture = new ImportFixture();
+        var archivePath = Path.Combine(fixture.Root, "platform-tools.zip");
+        await CreateZipAsync(archivePath,
+            ("platform-tools/adb.exe", new byte[] { 1, 2, 3, 4 }),
+            ("platform-tools/fastboot.exe", new byte[] { 5, 6, 7, 8 }),
+            ("platform-tools/AdbWinApi.dll", new byte[] { 9, 10 }),
+            ("platform-tools/AdbWinUsbApi.dll", new byte[] { 11, 12 }),
+            ("platform-tools/WINUSB.DLL", new byte[] { 13, 14 }),
+            ("platform-tools/sqlite3.exe", new byte[] { 15, 16 }),
+            ("platform-tools/NOTICE.txt", new byte[] { 17, 18 }),
+            ("platform-tools/source.properties", System.Text.Encoding.UTF8.GetBytes("Pkg.Revision=37.0.3\n")));
+
+        var result = await new ToolPackageManager(fixture.AppDataRoot).ImportFromZipAsync(archivePath);
+
+        Assert.Equal("37.0.3", result.PackageVersion);
+        Assert.Equal(6, result.ImportedFileCount);
+        Assert.True(File.Exists(Path.Combine(result.DestinationDirectory, "adb.exe")));
+        Assert.True(File.Exists(Path.Combine(result.DestinationDirectory, "fastboot.exe")));
+        Assert.True(File.Exists(Path.Combine(result.DestinationDirectory, "AdbWinApi.dll")));
+        Assert.True(File.Exists(Path.Combine(result.DestinationDirectory, "AdbWinUsbApi.dll")));
+        Assert.True(File.Exists(Path.Combine(result.DestinationDirectory, "NOTICE.txt")));
+        Assert.True(File.Exists(Path.Combine(result.DestinationDirectory, "source.properties")));
+        Assert.False(File.Exists(Path.Combine(result.DestinationDirectory, "sqlite3.exe")));
+        Assert.False(File.Exists(Path.Combine(result.DestinationDirectory, "WINUSB.DLL")));
+        Assert.True(File.Exists(Path.Combine(fixture.AppDataRoot, "Assets", "Tools", "tool-manifest.json")));
+    }
+
+    [Fact]
+    public async Task ImportFromZipAsync_RejectsPathTraversal()
+    {
+        using var fixture = new ImportFixture();
+        var archivePath = Path.Combine(fixture.Root, "traversal.zip");
+        await CreateZipAsync(archivePath,
+            ("platform-tools/adb.exe", new byte[] { 1 }),
+            ("platform-tools/fastboot.exe", new byte[] { 2 }),
+            ("platform-tools/../../outside.txt", new byte[] { 3 }));
+
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            new ToolPackageManager(fixture.AppDataRoot).ImportFromZipAsync(archivePath));
+
+        Assert.False(File.Exists(Path.Combine(fixture.AppDataRoot, "Assets", "Tools", "tool-manifest.json")));
+    }
+
+    [Fact]
+    public async Task ImportFromZipAsync_RejectsCaseInsensitiveDuplicateEntries()
+    {
+        using var fixture = new ImportFixture();
+        var archivePath = Path.Combine(fixture.Root, "duplicate.zip");
+        await CreateZipAsync(archivePath,
+            ("platform-tools/adb.exe", new byte[] { 1 }),
+            ("platform-tools/ADB.EXE", new byte[] { 2 }),
+            ("platform-tools/fastboot.exe", new byte[] { 3 }));
+
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            new ToolPackageManager(fixture.AppDataRoot).ImportFromZipAsync(archivePath));
+
+        Assert.False(File.Exists(Path.Combine(fixture.AppDataRoot, "Assets", "Tools", "tool-manifest.json")));
+    }
+
+    [Fact]
+    public async Task ImportFromZipAsync_RejectsArchiveWithoutFastboot()
+    {
+        using var fixture = new ImportFixture();
+        var archivePath = Path.Combine(fixture.Root, "incomplete.zip");
+        await CreateZipAsync(archivePath,
+            ("platform-tools/adb.exe", new byte[] { 1 }));
+
+        await Assert.ThrowsAsync<FileNotFoundException>(() =>
+            new ToolPackageManager(fixture.AppDataRoot).ImportFromZipAsync(archivePath));
+
+        Assert.False(File.Exists(Path.Combine(fixture.AppDataRoot, "Assets", "Tools", "tool-manifest.json")));
+    }
+
+    private static async Task CreateZipAsync(
+        string archivePath,
+        params (string EntryName, byte[] Content)[] entries)
+    {
+        await using var archiveStream = new FileStream(archivePath, FileMode.CreateNew, FileAccess.Write);
+        using var archive = new ZipArchive(archiveStream, ZipArchiveMode.Create, leaveOpen: false);
+
+        foreach (var item in entries)
+        {
+            var entry = archive.CreateEntry(item.EntryName);
+            await using var entryStream = entry.Open();
+            await entryStream.WriteAsync(item.Content.AsMemory());
+        }
+    }
+
     private sealed class ImportFixture : IDisposable
     {
         private readonly string _root = Path.Combine(
             Path.GetTempPath(), "AetherToolImportTests", Guid.NewGuid().ToString("N"));
 
         public string AppDataRoot => Path.Combine(_root, "appdata");
+        public string Root => _root;
         public string SourceDirectory => Path.Combine(_root, "platform-tools");
 
         public async Task CreateSourcePackageAsync()
