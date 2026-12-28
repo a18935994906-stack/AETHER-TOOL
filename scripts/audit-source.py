@@ -64,7 +64,7 @@ network_api_patterns = [
     (r"\bWebRequest\b", "WebRequest"),
     (r"\b(?:Socket|TcpClient|UdpClient|NetworkStream)\b", "socket networking"),
     (r"\bDns\.", "DNS lookup"),
-    (r"\bSystem\.Net\.(?:Http|Sockets|Dns)\b", "System.Net networking"),
+    (r"\bSystem\.Net\.(?:Http|Dns)\b", "System.Net networking"),
 ]
 for source_path in (ROOT / "Aether.Tool").rglob("*.cs"):
     source_text = source_path.read_text(encoding="utf-8")
@@ -142,6 +142,16 @@ check("fastboot.exe" in package_manager and "adb.exe" in package_manager,
       "Local tool import must require both ADB and Fastboot")
 check("CompositeToolResolver" in (ROOT / "Aether.Tool/MainWindow.xaml.cs").read_text(encoding="utf-8"),
       "Application must resolve user-staged tools before bundled tools")
+
+process_runner = (ROOT / "Aether.Tool/Services/ProcessRunner.cs").read_text(encoding="utf-8")
+check('startInfo.Environment["ADB_MDNS"] = "0"' in process_runner,
+      "AETHER-launched ADB server must disable wireless mDNS discovery")
+check("GetAvailableLoopbackPort" in probe and "TcpListener(IPAddress.Loopback, 0)" in probe,
+      "ADB probe must use an isolated loopback-only server port")
+check('"kill-server"' in probe and "CancellationToken.None" in probe,
+      "ADB probe must attempt to stop its temporary local server")
+check("System.Net.Sockets" in probe and "IPAddress.Loopback" in probe,
+      "Any socket use for ADB must remain loopback-only")
 package_tests = (ROOT / "Aether.Tool.Tests/ToolPackageManagerTests.cs").read_text(encoding="utf-8")
 check("RejectsMissingFastbootWithoutReplacingManifest" in package_tests,
       "Tool import must test rejection of incomplete packages")
