@@ -40,8 +40,11 @@ public sealed class DeviceProbeServiceTests
         Assert.Null(result.FastbootDeviceCount);
         Assert.Contains("1 台已授权", result.AdbStatus);
         Assert.Contains("未完成", result.DeviceSummary);
-        Assert.Single(runner.Calls);
-        Assert.Equal(new[] { "devices", "-l" }, runner.Calls[0].Arguments);
+        Assert.Equal(2, runner.Calls.Count);
+        Assert.Equal(new[] { "-P", runner.Calls[0].Arguments[1], "devices", "-l" }, runner.Calls[0].Arguments);
+        Assert.Contains("kill-server", runner.Calls[1].Arguments);
+        Assert.True(int.TryParse(runner.Calls[0].Arguments[1], out var adbPort));
+        Assert.InRange(adbPort, 1, 65535);
     }
 
     [Fact]
@@ -80,7 +83,10 @@ public sealed class DeviceProbeServiceTests
         Assert.Equal(1, result.FastbootDeviceCount);
         Assert.Equal("ADB 启动失败", result.AdbStatus);
         Assert.Contains("已发现 1 台", result.FastbootStatus);
-        Assert.Equal(2, runner.Calls.Count);
+        Assert.Equal(3, runner.Calls.Count);
+        Assert.Contains("kill-server", runner.Calls[1].Arguments);
+        Assert.Contains("devices", runner.Calls[0].Arguments);
+        Assert.Equal(new[] { "devices" }, runner.Calls[2].Arguments);
     }
 
     private sealed class FakeToolResolver(params (string Id, string? Path)[] tools)
@@ -109,6 +115,9 @@ public sealed class DeviceProbeServiceTests
             CancellationToken cancellationToken = default)
         {
             Calls.Add((executablePath, arguments.ToArray()));
+
+            if (arguments.Contains("kill-server", StringComparer.Ordinal))
+                return Task.FromResult(new ProcessExecutionResult(0, "", "", false));
 
             if (_results.Count == 0)
                 throw new InvalidOperationException("Unexpected process invocation.");
