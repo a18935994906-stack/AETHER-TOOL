@@ -152,6 +152,12 @@ public sealed class MainWindowViewModel : ObservableObject
         }
     }
 
+    public void NotifyToolsInstalled(ToolPackageImportResult result)
+    {
+        ToolPackageStatus = $"已安装官方 Platform-Tools {result.PackageVersion}（{result.ImportedFileCount} 个文件）；SHA-256 校验已启用。";
+        AddLog("INFO", $"官方 Platform-Tools 安装完成：版本 {result.PackageVersion}，指纹 {result.PackageFingerprint[..12]}。");
+    }
+
     public async Task ImportToolsFromDirectoryAsync(string sourceDirectory)
     {
         if (IsImportingTools || IsProbing)
