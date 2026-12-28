@@ -7,16 +7,16 @@ A Windows desktop workbench for Android device engineering and maintenance. AETH
 
 ## v0.3.0 Windows x64 Preview
 
-**Latest verified CI build: Run #76 passed**
+**Latest verified CI build: Run #81 passed**
 
 - Target: Windows x64
 - UI: .NET 10 / WPF
 - Packaging: self-contained, single-file EXE
-- Build: [GitHub Actions run #76](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52195733468)
-- Artifact: `AETHER-TOOL-Windows-x64-preview` (Artifact ID `18009139292`)
-- Published EXE SHA-256: `b61fe0295b065ceec6b7cc6ef038551d0cde3ccd445222344b4bc6458ef22320`
+- Build: [GitHub Actions run #81](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52196410401)
+- Artifact: `AETHER-TOOL-Windows-x64-preview` (Artifact ID `18011115468`)
+- Published EXE SHA-256: `e512b60ff73d95e49892bb4a5ec51c106bde0cd3903fa7d82bb1392d09bee1e3`
 
-Run #76 completed source audit, restore, WPF build, xUnit tests, publish, checksum generation and artifact upload. The downloaded ZIP digest matches the GitHub artifact digest, and the EXE hash matches the included checksum file. The preview archive contains no PDB debug-symbol file.
+Run #81 completed source audit, restore, WPF build, xUnit tests, publish, checksum generation and artifact upload. The downloaded ZIP digest matches the GitHub artifact digest, and the EXE hash matches the included checksum file. The preview archive contains no PDB debug-symbol file.
 
 ## Current workspaces
 
@@ -41,6 +41,9 @@ The UI contains separate content surfaces for all six workspaces rather than reu
 - Independent ADB/Fastboot probe handling; a failure to start one tool does not block the other probe.
 - ADB status distinguishes authorized, unauthorized and offline rows.
 - Service-level xUnit tests for missing tools, partial probes, unauthorized devices and tool-start failure.
+- Optional Settings workflow to import a user-provided Platform-Tools directory for local device testing.
+- Content-fingerprinted staging under `%LOCALAPPDATA%\AETHER TOOL`, copying only adb.exe, fastboot.exe, adjacent DLLs, NOTICE / LICENSE files and source.properties.
+- SHA-256 manifest generation and composite resolution of user-staged tools before bundled tools.
 - xUnit coverage for ADB/Fastboot output parsing and ToolResolver hash/path/manifest validation.
 - Read-only ADB discovery through `adb devices -l` and Fastboot discovery through `fastboot devices`.
 - Windows x64 CI build, self-contained single-file publish and SHA-256 generation.
@@ -51,10 +54,10 @@ The UI contains separate content surfaces for all six workspaces rather than reu
 - Qualcomm 9008 USB enumeration and QDL communication are not connected.
 - No device-specific Firehose programmer profiles are included.
 - No partition read/write, flashing, erasing, rebooting, booting, GPT editing or XML execution is exposed.
-- The application does not install USB drivers.
+- The application does not install USB drivers. The local import workflow does not download binaries or independently authenticate their origin; import only a Platform-Tools folder obtained from the official Android Developers source.
 - No physical-device compatibility or Windows DPI test is claimed yet.
 
-A successful CI build validates compilation and packaging only; it does not validate hardware support. The current preview still omits the ADB/Fastboot executables and deliberately leaves their hashes empty, so it cannot yet enumerate a physical device. These changes improve diagnostic accuracy but are not evidence of successful USB hardware detection.
+A successful CI build validates compilation and packaging only; it does not validate hardware support. The public preview still omits the ADB/Fastboot executables and deliberately leaves their bundled hashes empty. The new Settings import path lets a user stage their own tools locally; until a valid package is imported, the app cannot enumerate a physical device. These changes improve diagnostic accuracy but are not evidence of successful USB hardware detection.
 
 ## Build locally
 

@@ -24,6 +24,12 @@ No ADB or Fastboot binaries are currently included in the preview. Their manifes
 - AOSP Windows ADB USB source files carry Apache-2.0 headers. The AOSP AdbWinApi implementation dynamically loads AdbWinUsbApi.dll from the same directory when the Windows system component WINUSB.DLL is present. WINUSB.DLL is a Windows system component and is not a file to copy into the application. This source-level behavior is a clue for dependency inspection, not proof of the exact files in the pinned release archive.  
   Sources: https://android.googlesource.com/platform/development/+/master/host/windows/usb/api/AdbWinApi.cpp and https://android.googlesource.com/platform/development/+/master/host/windows/usb/winusb/AdbWinUsbApi.cpp
 
+## Interim local staging path
+
+A user-selected local Platform-Tools folder can be imported into `%LOCALAPPDATA%\\AETHER TOOL` for local validation. The application copies only `adb.exe`, `fastboot.exe`, adjacent DLLs (excluding `WINUSB.DLL`), `NOTICE` / `LICENSE` files and `source.properties`. It records a source version if supplied and generates SHA-256 values from the copied bytes.
+
+This is a local user-supplied staging workflow, not a redistributed tool bundle and not proof of binary provenance. The user must obtain the files from a trusted official source. The program does not automatically download or authenticate the source archive. This path permits device testing while the public-bundle redistribution review remains open.
+
 ## Proposed Windows payload
 
 Candidate files, subject to inspection of one pinned official Windows archive:

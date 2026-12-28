@@ -2,6 +2,18 @@
 
 ## v0.3.0 — Windows x64 Preview
 
+### Run #81 — local Platform-Tools staging
+
+- Added a Settings action that lets the user select adb.exe from a local Platform-Tools folder; fastboot.exe must be in the same folder.
+- Added ToolPackageManager to stage adb.exe, fastboot.exe, adjacent DLLs (excluding the Windows system WINUSB.DLL), NOTICE / LICENSE files and source.properties into the local application data directory.
+- Added content fingerprinting, per-file SHA-256 manifest generation and atomic manifest replacement.
+- Added CompositeToolResolver: user-staged tools are checked first, followed by any application-bundled tools.
+- Added ToolPackageManager tests for staging allow-list, hash generation, missing fastboot rejection and deterministic import.
+- Verified source audit, Restore, WPF Build, xUnit tests, publish, SHA-256 and Artifact upload in [Run #81](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52196410401).
+- Artifact ZIP SHA-256: `50cfd323c99c17e117c747df34cdfbc265379cd67c3a479f697f02b2e8e0a1a6`.
+- EXE SHA-256: `e512b60ff73d95e49892bb4a5ec51c106bde0cd3903fa7d82bb1392d09bee1e3`.
+
+
 ### Run #76 — documentation-synchronized validation
 
 - Rebuilt the documentation-synchronized source line on Windows x64.
