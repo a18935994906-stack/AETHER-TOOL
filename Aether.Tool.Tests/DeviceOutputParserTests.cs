@@ -29,6 +29,16 @@ public sealed class DeviceOutputParserTests
         Assert.Equal(0, DeviceOutputParser.CountAuthorizedAdbDevices(output));
     }
 
+    [Theory]
+    [InlineData("ABCDEF unauthorized", "unauthorized", 1)]
+    [InlineData("ABCDEF offline", "offline", 1)]
+    [InlineData("ABCDEF device", "device", 1)]
+    [InlineData("ABCDEF unauthorized", "device", 0)]
+    public void AdbParser_ClassifiesExactDeviceStates(string output, string state, int expected)
+    {
+        Assert.Equal(expected, DeviceOutputParser.CountAdbDevicesInState(output, state));
+    }
+
     [Fact]
     public void FastbootParser_CountsOnlyTwoColumnFastbootRows()
     {
