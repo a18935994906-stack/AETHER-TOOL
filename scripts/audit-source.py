@@ -160,6 +160,8 @@ check("msystem: UCRT64" in workflow_text and "mingw-w64-ucrt-x86_64-libusb" in w
       "QDL build must use available UCRT64 dependency packages")
 check("/ucrt64/" in workflow_text and "/ucrt64/share/licenses/" in workflow_text,
       "QDL runtime DLL and license collection must use the UCRT64 prefix")
+check('package=$(pacman -Qoq "$dll")' in workflow_text,
+      "QDL package licenses must be resolved from the original runtime DLL path before copying")
 check("aether-qdl-win-x64" in workflow_text,
       "QDL host payload must be transferred into the offline app build")
 check("-p:DebugType=None" in workflow_text and "-p:DebugSymbols=false" in workflow_text,
@@ -234,6 +236,9 @@ for test_name in ("UsesOnlyReadOnlyListCommand", "DoesNotRunWhenQdlIsMissing",
                   "ReportsDriverOrConnectionFailureWithoutWriteCommands"):
     check(test_name in edl_tests, f"EDL probe test missing: {test_name}")
 embedded_tests = (ROOT / "Aether.Tool.Tests/EmbeddedToolResolverTests.cs").read_text(encoding="utf-8")
+embedded_resolver = (ROOT / "Aether.Tool/Services/EmbeddedToolResolver.cs").read_text(encoding="utf-8")
+check("resourcePrefix = _manifestResourceName" in embedded_resolver,
+      "Embedded resources must be constrained to the namespace of their manifest")
 for test_name in ("ExtractsEmbeddedResourceAndVerifiesHash",
                   "ReturnsNullForUnknownTool",
                   "ReturnsNullWhenManifestResourceIsMissing"):

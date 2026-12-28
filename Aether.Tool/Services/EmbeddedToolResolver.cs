@@ -39,6 +39,13 @@ public sealed class EmbeddedToolResolver : IToolResolver
             if (manifestStream is null)
                 return null;
 
+            const string manifestFileName = "manifest.json";
+            if (!_manifestResourceName.EndsWith(manifestFileName, StringComparison.Ordinal))
+                return null;
+            var resourcePrefix = _manifestResourceName[..^manifestFileName.Length];
+            if (string.IsNullOrEmpty(resourcePrefix))
+                return null;
+
             using var document = await JsonDocument.ParseAsync(
                 manifestStream, cancellationToken: cancellationToken);
             var root = document.RootElement;
@@ -81,7 +88,8 @@ public sealed class EmbeddedToolResolver : IToolResolver
 
                 if (!IsSafeLeafName(name)
                     || string.IsNullOrWhiteSpace(resource)
-                    || !resource.StartsWith("Aether.Toolchain.", StringComparison.Ordinal)
+                    || !resource.StartsWith(resourcePrefix, StringComparison.Ordinal)
+                    || resource.Length == resourcePrefix.Length
                     || string.IsNullOrWhiteSpace(hash)
                     || hash.Length != 64
                     || !hash.All(Uri.IsHexDigit)
