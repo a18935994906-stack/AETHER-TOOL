@@ -1,4 +1,5 @@
 using System.IO;
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -50,6 +51,139 @@ public sealed class ToolPackageManager
         {
             return "本地工具清单无法读取；设备探测会拒绝执行未通过校验的工具。";
         }
+    }
+
+    private const long MaxArchiveBytes = 100L * 1024 * 1024;
+    private const long MaxArchiveEntryBytes = 50L * 1024 * 1024;
+    private const long MaxExpandedArchiveBytes = 200L * 1024 * 1024;
+    private const int MaxArchiveEntries = 512;
+
+    public async Task<ToolPackageImportResult> ImportFromZipAsync(
+        string archivePath,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(archivePath))
+            throw new ArgumentException("请选择本地 Platform-Tools ZIP 文件。", nameof(archivePath));
+
+        var fullArchivePath = Path.GetFullPath(archivePath);
+        var archiveInfo = new FileInfo(fullArchivePath);
+        if (!archiveInfo.Exists)
+            throw new FileNotFoundException("所选 ZIP 文件不存在。", fullArchivePath);
+        if (archiveInfo.Length <= 0 || archiveInfo.Length > MaxArchiveBytes)
+            throw new InvalidDataException("ZIP 文件为空或超过 100 MB 安全上限。");
+
+        var temporaryDirectory = Path.Combine(
+            Path.GetTempPath(), "AetherToolImport", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(temporaryDirectory);
+
+        try
+        {
+            await using var archiveStream = new FileStream(
+                fullArchivePath, FileMode.Open, FileAccess.Read, FileShare.Read,
+                81920, FileOptions.Asynchronous | FileOptions.SequentialScan);
+            using var archive = new ZipArchive(archiveStream, ZipArchiveMode.Read, leaveOpen: false);
+
+            if (archive.Entries.Count == 0 || archive.Entries.Count > MaxArchiveEntries)
+                throw new InvalidDataException("ZIP 文件条目数量异常。");
+
+            var seenEntries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            long expandedBytes = 0;
+
+            foreach (var entry in archive.Entries)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                var normalizedName = entry.FullName.Replace('\\', '/');
+                if (string.IsNullOrWhiteSpace(normalizedName)
+                    || normalizedName.StartsWith("/", StringComparison.Ordinal)
+                    || normalizedName.Contains(':', StringComparison.Ordinal)
+                    || normalizedName.Contains('\0'))
+                    throw new InvalidDataException("ZIP 中包含不安全的路径。");
+
+                var segments = normalizedName.Split('/', StringSplitOptions.RemoveEmptyEntries);
+                if (segments.Length == 0
+                    || segments.Any(segment => segment is "." or "..")
+                    || !string.Equals(segments[0], "platform-tools", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException($"ZIP 条目不属于 platform-tools 根目录：{entry.FullName}");
+
+                var isDirectory = normalizedName.EndsWith("/", StringComparison.Ordinal);
+                var canonicalName = normalizedName.TrimEnd('/');
+                if (!seenEntries.Add(canonicalName))
+                    throw new InvalidDataException($"ZIP 中存在重复文件名：{entry.FullName}");
+
+                if (isDirectory)
+                    continue;
+
+                if (segments.Length != 2)
+                    throw new InvalidDataException($"不接受 Platform-Tools 根目录以外的嵌套文件：{entry.FullName}");
+
+                var unixFileType = (entry.ExternalAttributes >> 16) & 0xF000;
+                if (unixFileType == 0xA000
+                    || (((FileAttributes)entry.ExternalAttributes & FileAttributes.ReparsePoint) != 0))
+                    throw new InvalidDataException($"ZIP 中不接受符号链接或重解析点：{entry.FullName}");
+
+                if (entry.Length < 0 || entry.Length > MaxArchiveEntryBytes
+                    || entry.Length > MaxExpandedArchiveBytes - expandedBytes)
+                    throw new InvalidDataException("ZIP 展开内容超过安全限制。");
+
+                expandedBytes += entry.Length;
+
+                var fileName = segments[1];
+                if (!IsImportableArchiveFile(fileName))
+                    continue;
+
+                var destinationPath = Path.Combine(temporaryDirectory, fileName);
+                await using var input = entry.Open();
+                await using var output = new FileStream(
+                    destinationPath, FileMode.CreateNew, FileAccess.Write, FileShare.None,
+                    81920, FileOptions.Asynchronous | FileOptions.SequentialScan);
+
+                var buffer = new byte[81920];
+                long copiedBytes = 0;
+                while (true)
+                {
+                    var read = await input.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken);
+                    if (read == 0)
+                        break;
+
+                    copiedBytes += read;
+                    if (copiedBytes > entry.Length || copiedBytes > MaxArchiveEntryBytes)
+                        throw new InvalidDataException($"ZIP 条目实际展开大小异常：{entry.FullName}");
+
+                    await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+                }
+
+                if (copiedBytes != entry.Length)
+                    throw new InvalidDataException($"ZIP 条目长度校验失败：{entry.FullName}");
+            }
+
+            if (!File.Exists(Path.Combine(temporaryDirectory, "adb.exe"))
+                || !File.Exists(Path.Combine(temporaryDirectory, "fastboot.exe")))
+                throw new FileNotFoundException("ZIP 的 platform-tools 根目录中必须同时包含 adb.exe 和 fastboot.exe。");
+
+            return await ImportFromDirectoryAsync(temporaryDirectory, cancellationToken);
+        }
+        finally
+        {
+            try
+            {
+                if (Directory.Exists(temporaryDirectory))
+                    Directory.Delete(temporaryDirectory, recursive: true);
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+    }
+
+    private static bool IsImportableArchiveFile(string fileName)
+    {
+        if (string.Equals(fileName, "WINUSB.DLL", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        return string.Equals(fileName, "adb.exe", StringComparison.OrdinalIgnoreCase)
+               || string.Equals(fileName, "fastboot.exe", StringComparison.OrdinalIgnoreCase)
+               || (string.Equals(Path.GetExtension(fileName), ".dll", StringComparison.OrdinalIgnoreCase)
+                   || IsLicenseOrMetadataFile(fileName));
     }
 
     public async Task<ToolPackageImportResult> ImportFromDirectoryAsync(
