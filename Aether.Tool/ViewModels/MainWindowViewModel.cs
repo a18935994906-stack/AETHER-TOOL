@@ -9,6 +9,7 @@ public sealed class MainWindowViewModel : ObservableObject
 {
     private readonly DeviceProbeService _deviceProbeService;
     private readonly ToolPackageManager _toolPackageManager;
+    private readonly EdlProbeService? _edlProbeService;
     private NavigationItem? _selectedNavigationItem;
     private string _deviceSummary = "尚未扫描设备";
     private string _adbStatus = "等待探测";
@@ -22,10 +23,12 @@ public sealed class MainWindowViewModel : ObservableObject
 
     public MainWindowViewModel(
         DeviceProbeService deviceProbeService,
-        ToolPackageManager toolPackageManager)
+        ToolPackageManager toolPackageManager,
+        EdlProbeService? edlProbeService = null)
     {
         _deviceProbeService = deviceProbeService;
         _toolPackageManager = toolPackageManager;
+        _edlProbeService = edlProbeService;
         _toolPackageStatus = toolPackageManager.GetInstalledSummary();
 
         NavigationItems = new ObservableCollection<NavigationItem>
@@ -33,7 +36,7 @@ public sealed class MainWindowViewModel : ObservableObject
             new("home", "⌂", "首页概览", "设备连接状态、协议工具状态与最近活动。"),
             new("device", "▣", "设备管理", "ADB 设备枚举与只读连接诊断。"),
             new("fastboot", "⌘", "Fastboot / FB", "Fastboot 环境识别与连接状态查看。"),
-            new("edl", "▤", "Qualcomm EDL / 9008", "9008 工作区规划；真实 EDL 后端尚未接入。"),
+            new("edl", "▤", "Qualcomm EDL / 9008", "通过内置 QDL 进行只读设备枚举；引导文件由用户自行准备。"),
             new("backup", "▧", "备份与历史", "备份索引、校验信息与操作记录。"),
             new("settings", "⚙", "设置", "工具包状态、显示选项与应用信息。")
         };
@@ -204,6 +207,19 @@ public sealed class MainWindowViewModel : ObservableObject
             FastbootStatus = result.FastbootStatus;
             DeviceSummary = result.DeviceSummary;
             ProbeDetails = result.Detail;
+            if (_edlProbeService is not null)
+            {
+                var edlResult = await _edlProbeService.ProbeAsync();
+                EdlStatus = edlResult.Status;
+                ProbeDetails += Environment.NewLine + Environment.NewLine
+                    + "Qualcomm EDL / 9008：" + edlResult.Detail;
+                if (!edlResult.ToolAvailable)
+                    AddLog("WARN", "QDL 尚未随本次构建内置，EDL 枚举未执行。");
+                else if (!edlResult.CommandSucceeded)
+                    AddLog("WARN", "QDL EDL 枚举未成功：" + edlResult.Status);
+                else
+                    AddLog("INFO", "QDL EDL 只读枚举完成。");
+            }
             LastProbeTime = result.CheckedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
             if (result.AdbDeviceCount is null && result.FastbootDeviceCount is null)
                 AddLog("WARN", "设备扫描未获得有效结果：工具缺失、启动失败或执行异常；当前 0 不代表设备未连接。");
