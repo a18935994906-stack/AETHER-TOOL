@@ -16,7 +16,7 @@ public sealed class EdlProbeServiceTests
 
         Assert.True(result.ToolAvailable);
         Assert.True(result.CommandSucceeded);
-        Assert.Equal("QDL 已返回 EDL 设备信息", result.Status);
+        Assert.Equal("QDL 枚举完成（请查看详情）", result.Status);
         Assert.Equal("qdl", resolver.LastToolId);
         Assert.Single(runner.Calls);
         Assert.Equal(new[] { "list" }, runner.Calls[0].Arguments);
