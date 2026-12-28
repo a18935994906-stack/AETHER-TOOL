@@ -152,26 +152,28 @@ public sealed class MainWindowViewModel : ObservableObject
         }
     }
 
-    public void NotifyToolsInstalled(ToolPackageImportResult result)
-    {
-        ToolPackageStatus = $"已安装官方 Platform-Tools {result.PackageVersion}（{result.ImportedFileCount} 个文件）；SHA-256 校验已启用。";
-        AddLog("INFO", $"官方 Platform-Tools 安装完成：版本 {result.PackageVersion}，指纹 {result.PackageFingerprint[..12]}。");
-    }
+    public Task ImportToolsFromZipAsync(string archivePath) =>
+        ImportToolsAsync("本地 ZIP", () => _toolPackageManager.ImportFromZipAsync(archivePath));
 
-    public async Task ImportToolsFromDirectoryAsync(string sourceDirectory)
+    public Task ImportToolsFromDirectoryAsync(string sourceDirectory) =>
+        ImportToolsAsync("本地目录", () => _toolPackageManager.ImportFromDirectoryAsync(sourceDirectory));
+
+    private async Task ImportToolsAsync(
+        string sourceDescription,
+        Func<Task<ToolPackageImportResult>> importOperation)
     {
         if (IsImportingTools || IsProbing)
             return;
 
         IsImportingTools = true;
-        ToolPackageStatus = "正在导入用户选择的工具文件并计算 SHA-256…";
-        AddLog("RUN", "开始导入本地 Platform-Tools；不会联网下载工具。");
+        ToolPackageStatus = $"正在从{sourceDescription}导入工具并计算 SHA-256…";
+        AddLog("RUN", $"开始从{sourceDescription}导入 Platform-Tools；仅访问本地文件，不会联网。");
 
         try
         {
-            var result = await _toolPackageManager.ImportFromDirectoryAsync(sourceDirectory);
+            var result = await importOperation();
             ToolPackageStatus =
-                $"已导入 Platform-Tools {result.PackageVersion}（{result.ImportedFileCount} 个文件）；执行前会逐项校验 SHA-256。";
+                $"已从{sourceDescription}导入 Platform-Tools {result.PackageVersion}（{result.ImportedFileCount} 个文件）；执行前会逐项校验 SHA-256。";
             AddLog("INFO",
                 $"本地工具包导入完成：版本 {result.PackageVersion}，指纹 {result.PackageFingerprint[..12]}。");
         }
