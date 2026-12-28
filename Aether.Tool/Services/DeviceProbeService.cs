@@ -184,7 +184,7 @@ public sealed class DeviceProbeService
     }
 
     private static bool IsToolLaunchException(Exception exception) =>
-        exception is Win32Exception or IOException or SocketException or UnauthorizedAccessException
+        exception is Win32Exception or IOException or UnauthorizedAccessException
             or InvalidOperationException or System.Security.SecurityException;
 
     private static string FormatFailure(string toolName, ProcessExecutionResult result)
