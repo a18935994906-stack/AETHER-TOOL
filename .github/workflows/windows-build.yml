@@ -20,6 +20,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Prepare embedded toolchain manifest
+        shell: pwsh
+        run: .\scripts\prepare-embedded-toolchain.ps1
+
       - name: Set up Python for source audit
         uses: actions/setup-python@v5
         with:
