@@ -66,6 +66,8 @@ project = (ROOT / "Aether.Tool/Aether.Tool.csproj").read_text(encoding="utf-8")
 check("<TargetFramework>net10.0-windows</TargetFramework>" in project, ".NET 10 Windows target missing")
 check("<UseWPF>true</UseWPF>" in project, "WPF is not enabled")
 check("<PackageReference" not in project, "Application project must not add unreviewed external NuGet dependencies")
+check("Replace(" in project and "%(RecursiveDir)" in project and "Aether.Toolchain." in project,
+      "Embedded tool resource names must normalize directory separators to match the manifest")
 
 network_api_patterns = [
     (r"\bHttpClient\b", "HttpClient"),
@@ -87,7 +89,7 @@ check("EmbeddedResource" in project and "Aether.Toolchain.manifest.json" in proj
       "Embedded toolchain manifest must be embedded into the EXE")
 check("Assets\\EmbeddedToolchain\\**\\*" in project,
       "Embedded tool payload files must be included in the EXE")
-check("Aether.Toolchain.%(RecursiveDir)%(Filename)%(Extension)" in project,
+check("Aether.Toolchain." in project and "Replace(" in project,
       "Embedded tool resource names must use a stable manifest prefix")
 
 runner = (ROOT / "Aether.Tool/Services/ProcessRunner.cs").read_text(encoding="utf-8")
@@ -252,6 +254,9 @@ for page in ("home", "device", "fastboot", "edl", "backup", "settings"):
     check(f'"{page}"' in main_vm, f"Workspace navigation entry missing: {page}")
 
 test_project = (ROOT / "Aether.Tool.Tests/Aether.Tool.Tests.csproj").read_text(encoding="utf-8")
+check("Replace(" in test_project and "%(RecursiveDir)" in test_project
+      and "Aether.Tests.EmbeddedToolchain." in test_project,
+      "Embedded test resource names must normalize directory separators to match the manifest")
 check("<IsTestProject>true</IsTestProject>" in test_project, "Unit test project is not marked as a test project")
 check("xunit" in test_project.lower(), "xUnit test dependency missing")
 check("Aether.Tests.EmbeddedToolchain.manifest.json" in test_project,

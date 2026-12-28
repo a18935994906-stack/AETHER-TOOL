@@ -19,7 +19,8 @@
     <EmbeddedResource Include="Assets\EmbeddedToolchain\manifest.json"
                       LogicalName="Aether.Toolchain.manifest.json" />
     <EmbeddedResource Include="Assets\EmbeddedToolchain\**\*"
-                      Exclude="Assets\EmbeddedToolchain\manifest.json"
-                      LogicalName="Aether.Toolchain.%(RecursiveDir)%(Filename)%(Extension)" />
+                      Exclude="Assets\EmbeddedToolchain\manifest.json">
+      <LogicalName>Aether.Toolchain.$([System.String]::Copy('%(RecursiveDir)').Replace('\','.'))%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 </Project>
