@@ -81,7 +81,7 @@ check("int? AdbDeviceCount" in snapshot and "int? FastbootDeviceCount" in snapsh
 check("扫描未执行或未完成" in probe and "请查看 ADB / Fastboot 工具状态" in probe,
       "Probe summary must distinguish missing tools from an empty scan")
 view_model = (ROOT / "Aether.Tool/ViewModels/MainWindowViewModel.cs").read_text(encoding="utf-8")
-check("当前 0 不是实际扫描结果" in view_model,
+check("当前 0 不代表设备未连接" in view_model,
       "UI log must explain when a scan was not executed")
 check('["devices", "-l"]' in probe, "ADB probe must remain devices -l only")
 check('["devices"]' in probe, "Fastboot probe must remain devices only")

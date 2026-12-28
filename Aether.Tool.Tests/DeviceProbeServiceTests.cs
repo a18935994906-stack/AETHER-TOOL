@@ -29,7 +29,7 @@ public sealed class DeviceProbeServiceTests
         var runner = new FakeProcessRunner(("tools/adb.exe",
             new ProcessExecutionResult(
                 0,
-                "List of devices attached\\nABC123 device product:test\\n",
+                "List of devices attached\nABC123 device product:test\n",
                 "",
                 false)));
         var service = new DeviceProbeService(resolver, runner);
@@ -51,7 +51,7 @@ public sealed class DeviceProbeServiceTests
         var runner = new FakeProcessRunner(("tools/adb.exe",
             new ProcessExecutionResult(
                 0,
-                "List of devices attached\\nABC123 unauthorized usb:1-2\\n",
+                "List of devices attached\nABC123 unauthorized usb:1-2\n",
                 "",
                 false)));
         var service = new DeviceProbeService(resolver, runner);
@@ -71,7 +71,7 @@ public sealed class DeviceProbeServiceTests
         var runner = new FakeProcessRunner(
             ("tools/adb.exe", new InvalidOperationException("missing runtime dependency")),
             ("tools/fastboot.exe",
-                new ProcessExecutionResult(0, "SERIAL fastboot\\n", "", false)));
+                new ProcessExecutionResult(0, "SERIAL fastboot\n", "", false)));
         var service = new DeviceProbeService(resolver, runner);
 
         var result = await service.ProbeAsync();

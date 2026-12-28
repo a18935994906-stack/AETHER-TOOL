@@ -137,7 +137,7 @@ public sealed class MainWindowViewModel : ObservableObject
             ProbeDetails = result.Detail;
             LastProbeTime = result.CheckedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
             if (result.AdbDeviceCount is null && result.FastbootDeviceCount is null)
-                AddLog("WARN", "设备扫描未执行：ADB / Fastboot 工具未就绪，当前 0 不是实际扫描结果。");
+                AddLog("WARN", "设备扫描未获得有效结果：工具缺失、启动失败或执行异常；当前 0 不代表设备未连接。");
             else if (result.AdbDeviceCount is null || result.FastbootDeviceCount is null)
                 AddLog("WARN", $"部分扫描完成：ADB {result.AdbDeviceCount?.ToString() ?? "未扫描"}，Fastboot {result.FastbootDeviceCount?.ToString() ?? "未扫描"}。");
             else
