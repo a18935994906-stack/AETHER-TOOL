@@ -27,7 +27,9 @@ public sealed class EmbeddedToolResolver : IToolResolver
         string toolId,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(toolId))
+        if (string.IsNullOrWhiteSpace(toolId)
+            || toolId.Length > 32
+            || !toolId.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_'))
             return null;
 
         try
@@ -89,11 +91,27 @@ public sealed class EmbeddedToolResolver : IToolResolver
                 files.Add(new EmbeddedFile(name!, resource!, Convert.FromHexString(hash)));
             }
 
-            if (!executableFound || files.Count == 0)
+            if (!executableFound || files.Count == 0 || files.Count > 64)
                 return null;
 
-            var toolDirectory = Path.Combine(_rootDirectory, "embedded", toolId);
+            var fingerprintInput = string.Join(
+                "\n",
+                files.OrderBy(file => file.Name, StringComparer.OrdinalIgnoreCase)
+                    .Select(file => $"{file.Name.ToLowerInvariant()}|{Convert.ToHexString(file.Sha256).ToLowerInvariant()}"));
+            var fingerprint = Convert.ToHexString(
+                SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(fingerprintInput))).ToLowerInvariant();
+            var toolDirectory = Path.Combine(_rootDirectory, "embedded", toolId, fingerprint);
             var stagingDirectory = toolDirectory + ".staging-" + Guid.NewGuid().ToString("N");
+
+            if (Directory.Exists(toolDirectory))
+            {
+                var existingExecutable = Path.Combine(toolDirectory, executableName!);
+                if (File.Exists(existingExecutable))
+                    return existingExecutable;
+
+                Directory.Delete(toolDirectory, recursive: true);
+            }
+
             Directory.CreateDirectory(stagingDirectory);
 
             try
@@ -127,11 +145,15 @@ public sealed class EmbeddedToolResolver : IToolResolver
                         throw new InvalidDataException($"内嵌工具资源 SHA-256 校验失败：{file.Name}");
                 }
 
-                if (Directory.Exists(toolDirectory))
-                    Directory.Delete(toolDirectory, recursive: true);
-
                 Directory.CreateDirectory(Path.GetDirectoryName(toolDirectory)!);
-                Directory.Move(stagingDirectory, toolDirectory);
+                if (Directory.Exists(toolDirectory))
+                {
+                    Directory.Delete(stagingDirectory, recursive: true);
+                }
+                else
+                {
+                    Directory.Move(stagingDirectory, toolDirectory);
+                }
             }
             finally
             {
