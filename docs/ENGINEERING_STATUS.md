@@ -4,22 +4,23 @@
 
 The repository contains a .NET 10 / WPF x64 preview application with six-workspace navigation, an asynchronous read-only device probe workflow, structured activity entries and a verified-tool resolver.
 
-## Offline-only import refactor under review (not yet verified)
+## Offline-only Community refactor — verified CI
 
-PR #1 is being revised after review of the product's trust boundary. The earlier direct-Google download experiment is being removed. The branch now aims to support only explicit user-selected local ZIP and directory imports.
+PR #1 now removes the earlier direct-Google download experiment. The current branch supports only explicit user-selected local ZIP and directory imports.
 
-- No HTTP client, socket, DNS, telemetry, account, key-validation or auto-update feature is intended in the Community EXE.
-- ZIP import is constrained to the `platform-tools/` root, bounded by archive size, entry count and expanded size, and rejects traversal, duplicate names and links/reparse points.
-- Selected local payload files are staged through the existing SHA-256 package manager.
-- The generated SHA-256 values prove the staged files have not changed since import; they do not authenticate the original download source.
-- The static source audit is being extended to reject common application networking APIs and unreviewed app NuGet dependencies.
+- The application source contains no HTTP client, WebRequest, WebClient, DNS, TCP client or UDP client feature. The static audit checks these common APIs and rejects unreviewed NuGet dependencies in the app project.
+- ZIP import is constrained to the `platform-tools/` root, with a 100 MB archive limit, 512-entry limit, 50 MB per-entry limit and 200 MB expanded-content limit. It rejects traversal, duplicate names, nested payloads and symlinks / reparse points.
+- Selected local files are staged through the existing SHA-256 package manager. The checksum records imported bytes; it does not authenticate the ZIP's origin.
+- Each ADB probe uses a temporary loopback-only server port, passes `ADB_MDNS=0`, and attempts to stop that isolated server with `kill-server`. It does not intentionally discover wireless-debugging devices or stop the user's default ADB server.
+- The application still launches user-supplied ADB / Fastboot executables; these are not sandboxed. This source-level audit cannot prove arbitrary imported binaries have no independent network behavior.
+- The build process itself uses GitHub Actions and downloads build dependencies on the hosted runner; this is not runtime networking by the published EXE.
 
-**Status:** implementation is on `feat/integrated-platform-tools`; Windows CI for the revised branch has not yet been confirmed. Do not treat these changes as a verified release until CI passes.
+**Status:** Run #104 passed. PR #1 remains draft and unmerged. No physical-device test or Windows DPI matrix test is claimed.
 
 ## Latest verified build
 
-- GitHub Actions run: [#81 — success](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52196410401)
-- Verified commit: `cdfc1c04953af2811b6174e4b707270c5fc0ed9b`
+- GitHub Actions run: [#104 — success](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52317013273)
+- Verified commit: `27c170033e6468c951087a7dcb429b05fc1828c2`
 - Windows runner: `windows-latest`
 - Static source audit: passed
 - .NET 10 restore: passed
@@ -28,9 +29,9 @@ PR #1 is being revised after review of the product's trust boundary. The earlier
 - Self-contained single-file publish: passed
 - SHA-256 generation: passed
 - Artifact upload: passed
-- Artifact ID: `18011115468` (`AETHER-TOOL-Windows-x64-preview`)
-- Artifact archive digest: `sha256:50cfd323c99c17e117c747df34cdfbc265379cd67c3a479f697f02b2e8e0a1a6`
-- Published EXE SHA-256: `e512b60ff73d95e49892bb4a5ec51c106bde0cd3903fa7d82bb1392d09bee1e3`
+- Artifact ID: `18057844855` (`AETHER-TOOL-Windows-x64-preview`, expires 2027-01-11)
+- Artifact archive digest: `sha256:6feb31fa7a43f1c9e1444ffffb5eb296ba6811ab3765ab6c0103b085013123c6`
+- Published EXE SHA-256: `889115d1d9e684e2d3715926e6e0ee011e8985bdde810076f33ae8ebcd3b950f`
 
 The downloaded artifact was inspected. Its ZIP digest matches the GitHub artifact digest, and the EXE SHA-256 matches the included `SHA256SUMS.txt`. The EXE is a PE32+ Windows x64 GUI executable. The archive contains only the EXE, tool manifest and checksum file; no PDB debug-symbol file is included. CI validates compilation and packaging, not physical-device compatibility.
 
@@ -48,7 +49,7 @@ Run #75 validates the device-probe behavior. Run #81 adds and validates the inte
 - Six distinct workspace content surfaces; navigation now switches the displayed content instead of only changing the heading.
 - Dark graphite / cool-blue UI foundation.
 - MVVM property notification and asynchronous command helper.
-- ADB/Fastboot probing through the exact read-only commands `adb devices -l` and `fastboot devices`.
+- ADB/Fastboot probing uses read-only `adb -P <isolated-loopback-port> devices -l` and `fastboot devices`; ADB mDNS discovery is disabled for AETHER-launched probes and that temporary server is explicitly stopped.
 - Process execution with discrete argument tokens, redirected output, timeout handling and process-tree termination.
 - Tool resolution restricted to paths inside the application directory and an explicit manifest.
 - SHA-256 verification before a host utility is allowed to run.
