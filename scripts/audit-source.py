@@ -32,6 +32,7 @@ required = [
     "Aether.Tool/Services/DeviceOutputParser.cs",
     "Aether.Tool.Tests/Aether.Tool.Tests.csproj",
     "Aether.Tool.Tests/DeviceOutputParserTests.cs",
+    "Aether.Tool.Tests/ToolResolverTests.cs",
     "Aether.Tool/ViewModels/MainWindowViewModel.cs",
     "Aether.Tool/Assets/Tools/tool-manifest.json",
 ]
@@ -60,6 +61,15 @@ resolver = (ROOT / "Aether.Tool/Services/ToolResolver.cs").read_text(encoding="u
 check("SHA256.HashDataAsync" in resolver, "SHA-256 validation missing")
 check("FixedTimeEquals" in resolver, "Constant-time hash comparison missing")
 check("Path.GetFullPath" in resolver, "Normalized path validation missing")
+check("Path.IsPathRooted" in resolver, "Absolute tool paths must be rejected")
+check("TryGetProperty" in resolver, "Manifest fields must be validated without unsafe property access")
+check("public ToolResolver(string? baseDirectory = null)" in resolver,
+      "ToolResolver must support isolated test directories")
+resolver_tests = (ROOT / "Aether.Tool.Tests/ToolResolverTests.cs").read_text(encoding="utf-8")
+for test_name in ("RejectsEmptyHash", "RejectsMalformedHash", "RejectsHashMismatch",
+                  "AcceptsMatchingHash", "RejectsPathOutsideApplicationDirectory",
+                  "ReturnsNullForMalformedManifest", "ReturnsNullForWrongManifestValueTypes"):
+    check(test_name in resolver_tests, f"ToolResolver test missing: {test_name}")
 
 probe = (ROOT / "Aether.Tool/Services/DeviceProbeService.cs").read_text(encoding="utf-8")
 snapshot = (ROOT / "Aether.Tool/Models/DeviceProbeSnapshot.cs").read_text(encoding="utf-8")
