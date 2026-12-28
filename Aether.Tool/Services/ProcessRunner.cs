@@ -9,7 +9,7 @@ public sealed record ProcessExecutionResult(
     string StandardError,
     bool TimedOut);
 
-public sealed class ProcessRunner
+public sealed class ProcessRunner : IProcessRunner
 {
     public async Task<ProcessExecutionResult> RunAsync(
         string executablePath,
