@@ -15,12 +15,12 @@ PR #1 now removes the earlier direct-Google download experiment. The current bra
 - The application still launches user-supplied ADB / Fastboot executables; these are not sandboxed. This source-level audit cannot prove arbitrary imported binaries have no independent network behavior.
 - The build process itself uses GitHub Actions and downloads build dependencies on the hosted runner; this is not runtime networking by the published EXE.
 
-**Status:** Run #104 passed. PR #1 remains draft and unmerged. No physical-device test or Windows DPI matrix test is claimed.
+**Status:** Run #137 passed for `feat/usable-readonly-workspaces`. The branch is not merged. No physical-device test or Windows DPI matrix test is claimed.
 
 ## Latest verified build
 
-- GitHub Actions run: [#104 — success](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52317013273)
-- Verified commit: `27c170033e6468c951087a7dcb429b05fc1828c2`
+- GitHub Actions run: [#137 — success](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52355527454)
+- Verified commit: `e7cb76d73678cd2fc65564beb73601b435f67562`
 - Windows runner: `windows-latest`
 - Static source audit: passed
 - .NET 10 restore: passed
@@ -29,11 +29,10 @@ PR #1 now removes the earlier direct-Google download experiment. The current bra
 - Self-contained single-file publish: passed
 - SHA-256 generation: passed
 - Artifact upload: passed
-- Artifact ID: `18057844855` (`AETHER-TOOL-Windows-x64-preview`, expires 2027-01-11)
-- Artifact archive digest: `sha256:6feb31fa7a43f1c9e1444ffffb5eb296ba6811ab3765ab6c0103b085013123c6`
-- Published EXE SHA-256: `889115d1d9e684e2d3715926e6e0ee011e8985bdde810076f33ae8ebcd3b950f`
+- Artifact ID: `18076665134` (`AETHER-TOOL-Windows-x64-preview`, expires 2027-01-11)
+- Artifact archive digest: `sha256:8ef73e053d428193f4af1c7f64104c78a48072bc3a7bb4ab26daa208b72c7ff9`
 
-The downloaded artifact was inspected. Its ZIP digest matches the GitHub artifact digest, and the EXE SHA-256 matches the included `SHA256SUMS.txt`. The EXE is a PE32+ Windows x64 GUI executable. The archive contains only the EXE, tool manifest and checksum file; no PDB debug-symbol file is included. CI validates compilation and packaging, not physical-device compatibility.
+The artifact includes the self-contained Windows x64 EXE and generated SHA-256 file. CI validates compilation and packaging, not physical-device compatibility.
 
 ## Device probe issue found from user screenshot
 

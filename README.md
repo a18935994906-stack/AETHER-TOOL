@@ -7,23 +7,22 @@ A Windows desktop workbench for Android device engineering and maintenance. AETH
 
 ## v0.3.0 Windows x64 Preview
 
-**Latest verified CI build: Run #104 passed**
+**Latest verified CI build: Run #137 passed**
 
 - Target: Windows x64
 - UI: .NET 10 / WPF
 - Packaging: self-contained, single-file EXE
-- Build: [GitHub Actions run #104](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52317013273)
-- Artifact: `AETHER-TOOL-Windows-x64-preview` (Artifact ID `18057844855`, expires 2027-01-11)
-- Artifact ZIP SHA-256: `6feb31fa7a43f1c9e1444ffffb5eb296ba6811ab3765ab6c0103b085013123c6`
-- Published EXE SHA-256: `889115d1d9e684e2d3715926e6e0ee011e8985bdde810076f33ae8ebcd3b950f`
+- Build: [GitHub Actions run #137](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52355527454)
+- Artifact: `AETHER-TOOL-Windows-x64-preview` (Artifact ID `18076665134`, expires 2027-01-11)
+- Artifact ZIP SHA-256: `8ef73e053d428193f4af1c7f64104c78a48072bc3a7bb4ab26daa208b72c7ff9`
 
-Run #104 completed source audit, .NET restore, WPF Release build, xUnit tests, self-contained single-file publish, checksum generation and artifact upload. The downloaded ZIP digest matches the GitHub artifact digest, and the EXE hash matches the included checksum file. I inspected the archive: it contains only the EXE, tool manifest and checksum file; the EXE is a PE32+ Windows x64 GUI executable. No PDB file is present. CI validates compilation and packaging, not physical-device behavior.
+Run #137 completed the source audit, .NET 10 restore, WPF Release build, all 45 xUnit tests, self-contained single-file publish, checksum generation and artifact upload. CI validates compilation and packaging, not physical-device behavior.
 
 ## Offline Community policy
 
 The Community preview is a local desktop tool. It has no account, backend, license-key check, telemetry, auto-update check, background download or application-to-internet feature. ADB / Fastboot packages are imported only from a user-selected local ZIP or directory. For an ADB probe, AETHER uses a temporary server on a loopback-only port, disables ADB mDNS discovery, and attempts to stop that isolated server after the scan; it does not attach to or stop the user's normal ADB server. The app may briefly use localhost IPC, but does not intentionally contact an internet host or discover wireless-debugging devices. A user-supplied executable is not sandboxed, so package origin still matters. CI build jobs use GitHub-hosted infrastructure, but that does not add network code to the published EXE.
 
-The `feat/integrated-platform-tools` branch replaces the earlier online installer experiment with bounded local ZIP import and folder import. Run #104 verifies the current code for static audit, build, tests and packaging. The change remains in draft PR #1 and has not been merged or physically tested.
+The `feat/usable-readonly-workspaces` branch adds Windows USB and driver diagnostics, read-only QDL detection and local diagnostic report history. Run #137 verifies the branch for static audit, build, tests and packaging. It has not been merged or tested with a physical device.
 
 ## Current workspaces
 
