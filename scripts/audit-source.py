@@ -29,7 +29,10 @@ required = [
     "Aether.Tool/Services/ProcessRunner.cs",
     "Aether.Tool/Services/ToolResolver.cs",
     "Aether.Tool/Services/DeviceProbeService.cs",
+    "Aether.Tool/Services/IToolResolver.cs",
+    "Aether.Tool/Services/IProcessRunner.cs",
     "Aether.Tool/Services/DeviceOutputParser.cs",
+    "Aether.Tool.Tests/DeviceProbeServiceTests.cs",
     "Aether.Tool.Tests/Aether.Tool.Tests.csproj",
     "Aether.Tool.Tests/DeviceOutputParserTests.cs",
     "Aether.Tool.Tests/ToolResolverTests.cs",
@@ -118,7 +121,15 @@ check("<IsTestProject>true</IsTestProject>" in test_project, "Unit test project 
 check("xunit" in test_project.lower(), "xUnit test dependency missing")
 
 parser = (ROOT / "Aether.Tool/Services/DeviceOutputParser.cs").read_text(encoding="utf-8")
-check("CountAuthorizedAdbDevices" in parser, "Strict ADB parser missing")
+check("CountAdbDevicesInState" in parser, "ADB device state classifier missing")
+check("unauthorized" in (ROOT / "Aether.Tool.Tests/DeviceOutputParserTests.cs").read_text(encoding="utf-8"),
+      "ADB unauthorized state test missing")
+probe_tests = (ROOT / "Aether.Tool.Tests/DeviceProbeServiceTests.cs").read_text(encoding="utf-8")
+check("LeavesCountsUnknownWhenNeitherToolIsAvailable" in probe_tests,
+      "Missing-tool probe behavior test missing")
+check("ContinuesFastbootScanWhenAdbLaunchFails" in probe_tests,
+      "Independent probe failure test missing")
+
 check('StringComparison.Ordinal' in parser, "ADB state comparison must be exact")
 check('StringComparison.OrdinalIgnoreCase' in parser, "Fastboot state comparison missing")
 
