@@ -1,4 +1,5 @@
 using System.IO;
+using System.Diagnostics;
 using System.Windows;
 using Microsoft.Win32;
 using Aether.Tool.Services;
@@ -27,10 +28,16 @@ public partial class MainWindow : Window
         var processRunner = new ProcessRunner();
         var deviceProbeService = new DeviceProbeService(toolResolver, processRunner);
         var edlProbeService = new EdlProbeService(toolResolver, processRunner);
+        var windowsDeviceDiscoveryService = new WindowsDeviceDiscoveryService();
+        var deviceReportCatalog = new DeviceReportCatalog();
         _toolPackageManager = new ToolPackageManager(userToolRoot);
 
         DataContext = new MainWindowViewModel(
-            deviceProbeService, _toolPackageManager, edlProbeService);
+            deviceProbeService,
+            _toolPackageManager,
+            edlProbeService,
+            windowsDeviceDiscoveryService,
+            deviceReportCatalog);
     }
 
     private async void ImportToolsZip_Click(object sender, RoutedEventArgs e)
@@ -69,6 +76,42 @@ public partial class MainWindow : Window
             var sourceDirectory = Path.GetDirectoryName(dialog.FileName);
             if (!string.IsNullOrWhiteSpace(sourceDirectory))
                 await viewModel.ImportToolsFromDirectoryAsync(sourceDirectory);
+        }
+    }
+
+    private void ChooseBackupDirectory_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        var dialog = new OpenFolderDialog
+        {
+            Title = "选择本地备份与报告目录",
+            FolderName = viewModel.BackupDirectoryPath,
+            Multiselect = false
+        };
+        if (dialog.ShowDialog(this) == true)
+            viewModel.SetBackupDirectory(dialog.FolderName);
+    }
+
+    private void OpenBackupDirectory_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        try
+        {
+            Directory.CreateDirectory(viewModel.BackupDirectoryPath);
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = viewModel.BackupDirectoryPath,
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "无法打开目录：" + ex.Message, "AETHER TOOL",
+                MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 }

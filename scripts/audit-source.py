@@ -36,6 +36,8 @@ required = [
     "Aether.Tool/Services/ToolPackageManager.cs",
     "Aether.Tool/Services/EmbeddedToolResolver.cs",
     "Aether.Tool/Services/EdlProbeService.cs",
+    "Aether.Tool/Services/WindowsDeviceDiscoveryService.cs",
+    "Aether.Tool/Services/DeviceReportCatalog.cs",
     "Aether.Tool.Tests/EdlProbeServiceTests.cs",
     "Aether.Tool/Assets/EmbeddedToolchain/manifest.json",
     "scripts/prepare-embedded-toolchain.ps1",
@@ -45,6 +47,8 @@ required = [
     "Aether.Tool.Tests/Aether.Tool.Tests.csproj",
     "Aether.Tool.Tests/DeviceOutputParserTests.cs",
     "Aether.Tool.Tests/ToolResolverTests.cs",
+    "Aether.Tool.Tests/WindowsDeviceDiscoveryServiceTests.cs",
+    "Aether.Tool.Tests/DeviceReportCatalogTests.cs",
     "Aether.Tool/ViewModels/MainWindowViewModel.cs",
     "Aether.Tool/Assets/Tools/tool-manifest.json",
 ]
@@ -144,15 +148,20 @@ except (json.JSONDecodeError, OSError) as exc:
 
 workflow = (ROOT / ".github/workflows/windows-build.yml")
 check(workflow.is_file(), "Windows build workflow missing")
+workflow_text = workflow.read_text(encoding="utf-8")
 check("prepare-embedded-toolchain.ps1" in workflow_text,
       "Build workflow must stage and hash embedded tool resources before compilation")
 check("repository: qualcomm/qdl" in workflow_text and "ref: v2.9.1" in workflow_text,
       "QDL source build must pin the reviewed upstream release")
 check("msys2/setup-msys2@v2" in workflow_text,
       "QDL Windows source build must use the documented MSYS2 environment")
+check("msystem: UCRT64" in workflow_text and "mingw-w64-ucrt-x86_64-libusb" in workflow_text
+      and "mingw-w64-ucrt-x86_64-libzip" in workflow_text,
+      "QDL build must use available UCRT64 dependency packages")
+check("/ucrt64/" in workflow_text and "/ucrt64/share/licenses/" in workflow_text,
+      "QDL runtime DLL and license collection must use the UCRT64 prefix")
 check("aether-qdl-win-x64" in workflow_text,
       "QDL host payload must be transferred into the offline app build")
-workflow_text = workflow.read_text(encoding="utf-8")
 check("-p:DebugType=None" in workflow_text and "-p:DebugSymbols=false" in workflow_text,
       "Preview package must exclude PDB debug symbols")
 main_vm = (ROOT / "Aether.Tool/ViewModels/MainWindowViewModel.cs").read_text(encoding="utf-8")
@@ -183,6 +192,16 @@ check('"kill-server"' in probe and "CancellationToken.None" in probe,
       "ADB probe must attempt to stop its temporary local server")
 check("System.Net.Sockets" in probe and "IPAddress.Loopback" in probe,
       "Any socket use for ADB must remain loopback-only")
+device_discovery = (ROOT / "Aether.Tool/Services/WindowsDeviceDiscoveryService.cs").read_text(encoding="utf-8")
+check("SetupDiGetClassDevsW" in device_discovery and "CM_Get_DevNode_Status" in device_discovery,
+      "Windows device discovery must use local PnP and driver-state APIs")
+check("VID_05C6&PID_9008" in device_discovery and "BOOTLOADER INTERFACE" in device_discovery,
+      "Windows device discovery must classify Qualcomm 9008 and Fastboot interfaces")
+report_catalog = (ROOT / "Aether.Tool/Services/DeviceReportCatalog.cs").read_text(encoding="utf-8")
+check("SaveReport" in report_catalog and "GetReports" in report_catalog,
+      "Local diagnostic report history is missing")
+check("DeviceInstanceId" not in report_catalog and "ProbeDetails" not in report_catalog,
+      "Persisted diagnostic reports must not include raw device instance identifiers or probe output")
 package_tests = (ROOT / "Aether.Tool.Tests/ToolPackageManagerTests.cs").read_text(encoding="utf-8")
 check("RejectsMissingFastbootWithoutReplacingManifest" in package_tests,
       "Tool import must test rejection of incomplete packages")
@@ -197,6 +216,10 @@ check('Click="ImportTools_Click"' in main_xaml,
       "Settings workspace must expose the local Platform-Tools directory import action")
 check('Click="ImportToolsZip_Click"' in main_xaml,
       "Settings workspace must expose the local Platform-Tools ZIP import action")
+check('Click="ChooseBackupDirectory_Click"' in main_xaml
+      and "SaveDeviceReportCommand" in main_xaml
+      and "RefreshReportsCommand" in main_xaml,
+      "Backup workspace must expose local directory selection and report history actions")
 check("InstallOfficialTools_Click" not in main_xaml and "下载并安装官方" not in main_xaml,
       "Online installer UI must not be exposed in the offline Community build")
 check("ImportToolsFromZipAsync" in view_model, "ViewModel ZIP import path missing")
@@ -228,6 +251,16 @@ check("<IsTestProject>true</IsTestProject>" in test_project, "Unit test project 
 check("xunit" in test_project.lower(), "xUnit test dependency missing")
 check("Aether.Tests.EmbeddedToolchain.manifest.json" in test_project,
       "Embedded resolver test manifest must be compiled as a test resource")
+for test_name in ("Classify_RecognizesQualcomm9008HardwareId",
+                  "Classify_RecognizesFastbootInterface",
+                  "Classify_RecognizesAdbInterface",
+                  "Classify_LeavesUnrecognizedUsbDeviceAsOther"):
+    check(test_name in (ROOT / "Aether.Tool.Tests/WindowsDeviceDiscoveryServiceTests.cs").read_text(encoding="utf-8"),
+          f"Windows device classification test missing: {test_name}")
+for test_name in ("SaveReport_PersistsAggregateStatusAndReloadsHistory",
+                  "GetReports_IgnoresMalformedReportFiles"):
+    check(test_name in (ROOT / "Aether.Tool.Tests/DeviceReportCatalogTests.cs").read_text(encoding="utf-8"),
+          f"Local report catalog test missing: {test_name}")
 
 parser = (ROOT / "Aether.Tool/Services/DeviceOutputParser.cs").read_text(encoding="utf-8")
 check("CountAdbDevicesInState" in parser, "ADB device state classifier missing")

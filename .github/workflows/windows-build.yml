@@ -2,7 +2,7 @@ name: AETHER TOOL Windows Build
 
 on:
   push:
-    branches: [ main, feat/integrated-platform-tools ]
+    branches: [ main, 'feat/**' ]
   workflow_dispatch:
 
 concurrency:
@@ -30,19 +30,19 @@ jobs:
       - name: Set up MSYS2 MinGW64
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
           install: >-
             base-devel
             git
             help2man
-            mingw-w64-x86_64-gcc
-            mingw-w64-x86_64-meson
-            mingw-w64-x86_64-ninja
-            mingw-w64-x86_64-libusb
-            mingw-w64-x86_64-libxml2
-            mingw-w64-x86_64-libzip
-            mingw-w64-x86_64-cmocka
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-meson
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-libusb
+            mingw-w64-ucrt-x86_64-libxml2
+            mingw-w64-ucrt-x86_64-libzip
+            mingw-w64-ucrt-x86_64-cmocka
 
       - name: Build QDL from pinned source
         shell: msys2 {0}
@@ -55,7 +55,7 @@ jobs:
           mkdir -p ../build-tools/qdl
           cp build/qdl.exe ../build-tools/qdl/qdl.exe
           cp LICENSE ../build-tools/qdl/LICENSE
-          ldd build/qdl.exe | awk '$2 == "=>" && $3 ~ /^\/mingw64\// {print $3}' | sort -u > ../build-tools/qdl/runtime-dlls.txt
+          ldd build/qdl.exe | awk '$2 == "=>" && $3 ~ /^\/ucrt64\// {print $3}' | sort -u > ../build-tools/qdl/runtime-dlls.txt
           while IFS= read -r dll; do
             test -f "$dll"
             cp "$dll" ../build-tools/qdl/
@@ -70,7 +70,7 @@ jobs:
               package=$(pacman -Qo "$dll" | sed -E 's/^.* is owned by ([^ ]+)$/\1/')
               echo
               echo "===== $dll — MSYS2 package: $package ====="
-              license_dir="/mingw64/share/licenses/$package"
+              license_dir="/ucrt64/share/licenses/$package"
               if [ -d "$license_dir" ]; then
                 find "$license_dir" -maxdepth 2 -type f -print -exec cat {} \;
               else
