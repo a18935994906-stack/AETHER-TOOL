@@ -57,7 +57,7 @@ public sealed class EdlProbeService
             return new EdlProbeResult(
                 string.IsNullOrWhiteSpace(output)
                     ? "QDL 枚举完成，未返回设备信息"
-                    : "QDL 已返回 EDL 设备信息",
+                    : "QDL 枚举完成（请查看详情）",
                 string.IsNullOrWhiteSpace(output)
                     ? "当前没有可显示的 EDL 设备信息。"
                     : output,
