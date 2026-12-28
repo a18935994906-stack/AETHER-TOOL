@@ -261,6 +261,10 @@ for test_name in ("SaveReport_PersistsAggregateStatusAndReloadsHistory",
                   "GetReports_IgnoresMalformedReportFiles"):
     check(test_name in (ROOT / "Aether.Tool.Tests/DeviceReportCatalogTests.cs").read_text(encoding="utf-8"),
           f"Local report catalog test missing: {test_name}")
+for source_name in ("DeviceReportCatalog.cs", "EdlProbeService.cs", "EmbeddedToolResolver.cs"):
+    source = (ROOT / "Aether.Tool/Services" / source_name).read_text(encoding="utf-8")
+    check("using System.IO;" in source,
+          f"{source_name} must import filesystem APIs explicitly for the WPF project")
 
 parser = (ROOT / "Aether.Tool/Services/DeviceOutputParser.cs").read_text(encoding="utf-8")
 check("CountAdbDevicesInState" in parser, "ADB device state classifier missing")

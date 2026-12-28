@@ -1,3 +1,5 @@
+using System.IO;
+
 namespace Aether.Tool.Services;
 
 public sealed record EdlProbeResult(

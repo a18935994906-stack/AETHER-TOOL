@@ -53,18 +53,21 @@ The UI contains separate content surfaces for all six workspaces rather than reu
 - SHA-256 manifest generation and composite resolution of user-staged tools before bundled tools.
 - xUnit coverage for ADB/Fastboot output parsing and ToolResolver hash/path/manifest validation.
 - Read-only ADB discovery through `adb devices -l` and Fastboot discovery through `fastboot devices`.
+- Windows USB PnP discovery with ADB, Fastboot and Qualcomm 9008 classification plus driver-state details.
+- A read-only Qualcomm QDL list probe when the packaged host utility is available.
+- A local backup-directory setting with saved aggregate diagnostic reports and history; no personal-file copy or restore.
 - Windows x64 CI build, self-contained single-file publish and SHA-256 generation.
 
 ## Not included / not implemented
 
 - ADB and Fastboot host binaries are not bundled in this preview. Their manifest hashes are intentionally empty, so device probing reports that the tools are not ready until approved binaries are staged and verified.
-- Qualcomm 9008 USB enumeration and QDL communication are not connected.
+- Qualcomm 9008 detection uses Windows USB PnP metadata. QDL is limited to list-only detection; no programmer profiles or hardware compatibility are included.
 - No device-specific Firehose programmer profiles are included.
 - No partition read/write, flashing, erasing, rebooting, booting, GPT editing or XML execution is exposed.
 - The application does not install USB drivers. Local ZIP / directory import does not download binaries or independently authenticate their origin; import only a Platform-Tools package obtained from a source you trust. SHA-256 protects the staged bytes against later modification, but does not prove where the original package came from.
 - No physical-device compatibility or Windows DPI test is claimed yet.
 
-A successful CI build validates compilation and packaging only; it does not validate hardware support. The public preview still omits the ADB/Fastboot executables and deliberately leaves their bundled hashes empty. The new Settings import path lets a user stage their own tools locally; until a valid package is imported, the app cannot enumerate a physical device. These changes improve diagnostic accuracy but are not evidence of successful USB hardware detection.
+A successful CI build validates compilation and packaging only; it does not validate hardware support. The public preview still omits ADB/Fastboot executables and deliberately leaves their bundled hashes empty, so ADB and Fastboot protocol probes require a user-imported package. Windows USB PnP diagnostics run independently and can still identify recognized interfaces and driver problems. Saved history contains aggregate diagnostic status only; personal files are not copied or restored. No physical-device compatibility is claimed.
 
 ## Build locally
 

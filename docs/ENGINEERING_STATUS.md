@@ -62,11 +62,15 @@ Run #75 validates the device-probe behavior. Run #81 adds and validates the inte
 - Windows x64 self-contained single-file build workflow.
 - Optional local Platform-Tools import from Settings: requires adb.exe and fastboot.exe in the same user-selected directory, stages only those executables, adjacent DLLs (excluding WINUSB.DLL), NOTICE / LICENSE and source.properties into `%LOCALAPPDATA%\AETHER TOOL`, and writes a content-fingerprinted SHA-256 manifest.
 - Composite tool resolution prefers the user-staged package and then checks the application-bundled package.
+- Windows USB discovery reads present PnP nodes and driver state, then identifies ADB, Fastboot and Qualcomm 9008 interfaces without installing or changing drivers.
+- Home, Device, Fastboot, EDL, Backup & History and Settings each show their own workspace. Device enumeration and QDL list are read-only.
+- Backup & History lets the user choose a local directory, save aggregate diagnostic reports and review saved reports. Reports omit device instance IDs and raw probe details; the app does not copy or restore personal files.
+- Settings can import Platform-Tools from a user-selected local directory or ZIP and verifies the staged executables by SHA-256 before use.
 
 ## Deliberately not implemented
 
 - ADB/Fastboot/QDL vendor binaries are not included in this repository preview. The ADB/Fastboot manifest hashes are empty, which deliberately blocks execution.
-- Qualcomm 9008 USB enumeration and QDL communication are not connected.
+- QDL is limited to the read-only list operation. No Firehose programmer/device profiles are bundled, and no hardware compatibility has been verified.
 - No Firehose programmer/device profiles are bundled.
 - No partition reads or writes, flashing, erasing, booting, rebooting, GPT editing or XML execution is exposed.
 - No driver installation is performed by the application.
@@ -80,5 +84,5 @@ Parser, DeviceProbeService and ToolResolver unit tests are part of the Windows C
 2. Validate layout at 800×600, 1280×720, 1920×1080 and common 100%–200% DPI settings.
 3. Complete the pinned Windows Platform-Tools archive, dependency and per-component license audit before deciding whether to bundle any binaries.
 4. Validate the new local staging workflow on a clean Windows machine with a user-obtained official Platform-Tools folder; confirm real `adb devices -l` and `fastboot devices` output with physical devices.
-5. Add read-only device detail and durable backup catalog workflows.
-6. Keep EDL and device-specific programmer support visibly unavailable until a separately tested backend and profile set exist.
+5. Test the Windows PnP scan and imported ADB/Fastboot tools against physical devices; no compatible device was available during this implementation.
+6. Keep all device-changing actions unavailable until a separately reviewed and tested backend and device profile set exist.
