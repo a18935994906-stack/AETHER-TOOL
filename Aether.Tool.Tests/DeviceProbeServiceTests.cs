@@ -69,7 +69,7 @@ public sealed class DeviceProbeServiceTests
             ("adb", "tools/adb.exe"),
             ("fastboot", "tools/fastboot.exe"));
         var runner = new FakeProcessRunner(
-            ("adb", new InvalidOperationException("missing runtime dependency")),
+            ("tools/adb.exe", new InvalidOperationException("missing runtime dependency")),
             ("tools/fastboot.exe",
                 new ProcessExecutionResult(0, "SERIAL fastboot\\n", "", false)));
         var service = new DeviceProbeService(resolver, runner);
