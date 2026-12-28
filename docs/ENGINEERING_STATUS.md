@@ -16,17 +16,17 @@ The repository contains a .NET 10 / WPF x64 preview application with six-workspa
 - Self-contained single-file publish: passed
 - SHA-256 generation: passed
 - Artifact upload: passed
-- Artifact ID: `18007747226` (`AETHER-TOOL-Windows-x64-preview`)
-- Artifact archive digest: `sha256:461e79480c78a59d11055963723bf4f0b0bdb0e0f8d072ef18dd0aba29115f19`
-- Published EXE SHA-256: `67187d461a4ce09ea87288eaa185de239cae5cb62cb8ed3f3a928e2d506024db`
+- Artifact ID: `18007844165` (`AETHER-TOOL-Windows-x64-preview`)
+- Artifact archive digest: `sha256:d223ffd48dfed4c300cbcd1ad467e9c0506a0dd9aec8eab34fa13f842a1c0314`
+- Published EXE SHA-256: `0a8ac67929464494b9eab733fbb13801c81c41110567038b82f7b6176175f3a5`
 
-The artifact was downloaded and inspected. It contains only the Windows x64 PE32+ GUI executable, tool manifest and checksum file; no PDB debug-symbol file is included. Both the EXE checksum and the downloaded ZIP digest match their recorded SHA-256 values. CI success validates compilation and packaging only, not physical-device compatibility.
+The artifact was downloaded and inspected. It contains only the Windows x64 GUI executable, tool manifest and checksum file; no PDB debug-symbol file is included. Both the EXE checksum and downloaded ZIP digest match their recorded SHA-256 values. CI success validates compilation and packaging only, not physical-device compatibility.
 
 ## Device probe issue found from user screenshot
 
 The preview package does not include ADB/Fastboot executables and the manifest hashes are intentionally empty. Therefore the resolver rejects both tools before process launch. Earlier UI logic represented unavailable tool results as numeric zero and logged a misleading "enumeration completed" message. This is not evidence of a USB/driver/device fault.
 
-The current source now represents unexecuted probe counts as unknown, reports "scan not executed" when neither tool is available, and distinguishes partial scans from completed scans. The static audit checks this behavior. These corrections require a fresh Windows CI run before being called build-verified.
+The current source represents unexecuted probe counts as unknown, reports that scanning was not executed when tools are unavailable, and distinguishes partial scans from completed scans. Run #58 validated the first correction; Run #60 also validated the ToolResolver hardening and tests. Even with the truthful status correction, the preview still cannot enumerate physical devices because ADB/Fastboot binaries are not yet packaged.
 
 ## Implemented in this preview
 
@@ -38,7 +38,9 @@ The current source now represents unexecuted probe counts as unknown, reports "s
 - Tool resolution restricted to paths inside the application directory and an explicit manifest.
 - SHA-256 verification before a host utility is allowed to run.
 - Local activity entries for probe start and completion.
-- Strict ADB/Fastboot output parsers with an xUnit test project covering authorized/offline/unauthorized rows and noisy Fastboot output.
+- Strict ADB/Fastboot output parsers with xUnit coverage for authorized/offline/unauthorized rows and noisy Fastboot output.
+- ToolResolver hardened for malformed manifest data, absolute paths, path traversal, empty/invalid hashes and hash mismatch; an injectable base directory supports isolated tests.
+- Eight ToolResolver xUnit cases covering empty/invalid/mismatched/matching hashes, outside-root paths, malformed JSON, wrong JSON value types and unknown tool IDs.
 - Windows x64 self-contained single-file build workflow.
 
 ## Deliberately not implemented
@@ -52,7 +54,7 @@ The current source now represents unexecuted probe counts as unknown, reports "s
 
 ## Next validation gates
 
-The parser unit tests are part of the Windows CI gate. The current suite covers output classification only; it does not yet test real USB devices or tool execution. Run #52 also verified the six workspace content triggers and the PDB-free publish configuration.
+The parser and ToolResolver unit tests are part of the Windows CI gate. They cover text classification and tool-manifest/hash/path validation, but do not yet test a real USB device or launch the real ADB/Fastboot binaries. Run #52 also verified the six workspace content triggers and the PDB-free publish configuration.
 
 1. Run the EXE on a clean Windows x64 machine and inspect first-launch behavior.
 2. Validate layout at 800×600, 1280×720, 1920×1080 and common 100%–200% DPI settings.

@@ -2,6 +2,17 @@
 
 ## v0.3.0 — Windows x64 Preview
 
+### Run #58–#60 verified updates
+
+- Fixed misleading device enumeration results: unavailable tools now produce an unknown/not-scanned state instead of a false numeric zero.
+- Added explicit logs for not-run, partial and completed device scans.
+- Hardened ToolResolver against malformed JSON fields, rooted paths, traversal paths, malformed hashes and hash mismatch.
+- Added eight ToolResolver unit tests and made its application base directory injectable for isolated tests.
+- Verified all updates in [GitHub Actions Run #60](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52193171481).
+- Verified Artifact ZIP SHA-256: `d223ffd48dfed4c300cbcd1ad467e9c0506a0dd9aec8eab34fa13f842a1c0314`.
+- Verified EXE SHA-256: `0a8ac67929464494b9eab733fbb13801c81c41110567038b82f7b6176175f3a5`.
+
+
 ### Post-Run #44 source updates — verified by Run #52
 
 - Added distinct content views for all six workspaces; selecting a workspace now switches the main content surface.
