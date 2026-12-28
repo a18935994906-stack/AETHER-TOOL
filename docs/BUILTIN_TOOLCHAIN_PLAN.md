@@ -1,6 +1,6 @@
 # AETHER TOOL — Built-in Host Toolchain Plan
 
-Status: implementation plan; no third-party host binaries are bundled yet  
+Status: embedded-resource runtime and QDL source-build pipeline are in review; CI has not yet verified the resulting payload  
 Last reviewed: 2026-12-28
 
 ## Product requirement
@@ -33,6 +33,18 @@ The Qualcomm `qualcomm/qdl` repository identifies itself as an EDL/Sahara/Fireho
 AETHER should initially bundle the QDL host program and its audited runtime DLL closure, but keep the driver's installation and maintenance with the user. Do not silently replace a user's device driver.
 
 Upstream: https://github.com/qualcomm/qdl
+
+## Implementation progress
+
+- Added an embedded resource resolver that reads a build-generated manifest, validates safe tool IDs and leaf filenames, verifies each resource's SHA-256 while extracting, enforces per-file / total extraction limits, and promotes version-fingerprinted directories under LocalAppData.
+- The WPF project embeds the toolchain manifest and any staged payload files into the self-contained EXE.
+- Added a deterministic PowerShell staging script. It accepts only the expected tool folders (`adb`, `fastboot`, `qdl`), requires the corresponding executable, hashes every staged file and emits the embedded manifest.
+- Added tests for embedded resource extraction and hash validation.
+- Added a Windows CI job pinned to Qualcomm QDL `v2.9.1`; it builds from source with the upstream-documented MSYS2 / MinGW64 environment, collects runtime DLLs and license information, then passes the QDL payload to the offline application build.
+- Added a QDL discovery service that invokes only `qdl list`. It does not accept programmer files, XML files or any write / erase / flash operation.
+- The Firehose programmer remains user-provided and device-specific. AETHER will not ship a universal programmer.
+
+**Not yet complete:** ADB and Fastboot binaries are not staged into the EXE; the QDL CI job and runtime dependency / license inventory have not yet passed verification. The embedded manifest is intentionally empty in source until approved build payloads are produced. A successful WPF build alone does not mean the three tools are bundled.
 
 ## Resource layout
 
