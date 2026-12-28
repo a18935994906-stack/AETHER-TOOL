@@ -156,6 +156,9 @@ public sealed class ToolPackageManagerTests
         string archivePath,
         params (string EntryName, byte[] Content)[] entries)
     {
+        var archiveDirectory = Path.GetDirectoryName(archivePath)
+            ?? throw new ArgumentException("Archive path must have a parent directory.", nameof(archivePath));
+        Directory.CreateDirectory(archiveDirectory);
         await using var archiveStream = new FileStream(archivePath, FileMode.CreateNew, FileAccess.Write);
         using var archive = new ZipArchive(archiveStream, ZipArchiveMode.Create, leaveOpen: false);
 
