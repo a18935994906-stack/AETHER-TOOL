@@ -20,7 +20,7 @@ Run #81 completed source audit, restore, WPF build, xUnit tests, publish, checks
 
 ## Offline Community policy
 
-The Community preview is a local desktop tool. It has no account, backend, license-key check, telemetry, auto-update check, background download or runtime external-network feature. ADB / Fastboot packages are imported only from a user-selected local ZIP or directory. Device communication is performed through the local USB host tools; it is not an application-to-cloud connection. CI build jobs use GitHub-hosted infrastructure, but that does not add network code to the published EXE.
+The Community preview is a local desktop tool. It has no account, backend, license-key check, telemetry, auto-update check, background download or application-to-internet feature. ADB / Fastboot packages are imported only from a user-selected local ZIP or directory. For an ADB probe, AETHER uses a temporary server on a loopback-only port, disables ADB mDNS discovery, and attempts to stop that isolated server after the scan; it does not attach to or stop the user's normal ADB server. The app may briefly use localhost IPC, but does not intentionally contact an internet host or discover wireless-debugging devices. A user-supplied executable is not sandboxed, so package origin still matters. CI build jobs use GitHub-hosted infrastructure, but that does not add network code to the published EXE.
 
 The `feat/integrated-platform-tools` branch currently replaces the earlier online installer experiment with bounded local ZIP import and folder import. This refactor is pending CI validation; the latest verified release remains Run #81 until a new run succeeds.
 
