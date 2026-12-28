@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "tools": {
+    "adb": {
+      "executable": "adb.exe",
+      "files": [
+        {
+          "name": "adb.exe",
+          "resource": "Aether.Tests.EmbeddedToolchain.adb.adb.exe",
+          "sha256": "1315f4403874684e0018451fb34b73efe629c1ae935871c9a5db05d0691fc6d0"
+        }
+      ]
+    }
+  }
+}
