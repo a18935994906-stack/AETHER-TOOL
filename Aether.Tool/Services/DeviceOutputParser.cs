@@ -10,7 +10,7 @@ public static class DeviceOutputParser
         if (string.IsNullOrWhiteSpace(output) || string.IsNullOrWhiteSpace(state))
             return 0;
 
-        return output.Split(['\\r', '\\n'], StringSplitOptions.RemoveEmptyEntries)
+        return output.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
             .Select(line => line.Trim())
             .Where(line => !line.StartsWith(
                 "List of devices attached", StringComparison.OrdinalIgnoreCase))
@@ -27,7 +27,7 @@ public static class DeviceOutputParser
         if (string.IsNullOrWhiteSpace(output))
             return 0;
 
-        return output.Split(['\\r', '\\n'], StringSplitOptions.RemoveEmptyEntries)
+        return output.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
             .Select(line => line.Trim())
             .Count(line =>
             {
