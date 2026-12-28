@@ -18,6 +18,12 @@ A Windows desktop workbench for Android device engineering and maintenance. AETH
 
 Run #81 completed source audit, restore, WPF build, xUnit tests, publish, checksum generation and artifact upload. The downloaded ZIP digest matches the GitHub artifact digest, and the EXE hash matches the included checksum file. The preview archive contains no PDB debug-symbol file.
 
+## Offline Community policy
+
+The Community preview is a local desktop tool. It has no account, backend, license-key check, telemetry, auto-update check, background download or runtime external-network feature. ADB / Fastboot packages are imported only from a user-selected local ZIP or directory. Device communication is performed through the local USB host tools; it is not an application-to-cloud connection. CI build jobs use GitHub-hosted infrastructure, but that does not add network code to the published EXE.
+
+The `feat/integrated-platform-tools` branch currently replaces the earlier online installer experiment with bounded local ZIP import and folder import. This refactor is pending CI validation; the latest verified release remains Run #81 until a new run succeeds.
+
 ## Current workspaces
 
 1. Home overview
@@ -41,7 +47,7 @@ The UI contains separate content surfaces for all six workspaces rather than reu
 - Independent ADB/Fastboot probe handling; a failure to start one tool does not block the other probe.
 - ADB status distinguishes authorized, unauthorized and offline rows.
 - Service-level xUnit tests for missing tools, partial probes, unauthorized devices and tool-start failure.
-- Optional Settings workflow to import a user-provided Platform-Tools directory for local device testing.
+- Optional Settings workflow to import a user-provided Platform-Tools ZIP or directory for local device testing.
 - Content-fingerprinted staging under `%LOCALAPPDATA%\AETHER TOOL`, copying only adb.exe, fastboot.exe, adjacent DLLs, NOTICE / LICENSE files and source.properties.
 - SHA-256 manifest generation and composite resolution of user-staged tools before bundled tools.
 - xUnit coverage for ADB/Fastboot output parsing and ToolResolver hash/path/manifest validation.
@@ -54,7 +60,7 @@ The UI contains separate content surfaces for all six workspaces rather than reu
 - Qualcomm 9008 USB enumeration and QDL communication are not connected.
 - No device-specific Firehose programmer profiles are included.
 - No partition read/write, flashing, erasing, rebooting, booting, GPT editing or XML execution is exposed.
-- The application does not install USB drivers. The local import workflow does not download binaries or independently authenticate their origin; import only a Platform-Tools folder obtained from the official Android Developers source.
+- The application does not install USB drivers. Local ZIP / directory import does not download binaries or independently authenticate their origin; import only a Platform-Tools package obtained from a source you trust. SHA-256 protects the staged bytes against later modification, but does not prove where the original package came from.
 - No physical-device compatibility or Windows DPI test is claimed yet.
 
 A successful CI build validates compilation and packaging only; it does not validate hardware support. The public preview still omits the ADB/Fastboot executables and deliberately leaves their bundled hashes empty. The new Settings import path lets a user stage their own tools locally; until a valid package is imported, the app cannot enumerate a physical device. These changes improve diagnostic accuracy but are not evidence of successful USB hardware detection.
@@ -75,3 +81,4 @@ dotnet publish .\Aether.Tool\Aether.Tool.csproj -c Release -r win-x64 --self-con
 - Tools must be present in the application package and verified before execution.
 - Device-specific payloads must be matched to a verified device profile.
 - Unsupported capabilities must be labeled as unavailable, not presented as working controls.
+- The Community build has no background internet behavior; all tool acquisition is an explicit local-file import.
