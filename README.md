@@ -7,16 +7,16 @@ A Windows desktop workbench for Android device engineering and maintenance. AETH
 
 ## v0.3.0 Windows x64 Preview
 
-**Latest verified CI build before the mirror download change: Run #138 passed**
+**Latest verified feature build: Run #142 passed**
 
 - Target: Windows x64
 - UI: .NET 10 / WPF
 - Packaging: self-contained, single-file EXE
-- Build: [GitHub Actions run #138](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52356444594)
-- Artifact: `AETHER-TOOL-Windows-x64-preview` (Artifact ID `18076506088`, expires 2027-01-11)
-- Artifact ZIP SHA-256: `a58c700a30181894b7bf7d280e8bddb50cdcdf1b26a29f0b908409ac946e64ac`
+- Build: [GitHub Actions run #142](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52554830158)
+- Artifact: `AETHER-TOOL-Windows-x64-preview` (Artifact ID `18158817012`, expires 2027-01-12)
+- Artifact ZIP SHA-256: `ce915ce846559a9e73ac14b36844c33bd721eb43dcd260b056b431ef348c8309`
 
-Run #138 completed the source audit, .NET 10 restore, WPF Release build, all 45 xUnit tests, self-contained single-file publish, checksum generation and artifact upload before the domestic download feature. CI validates compilation and packaging, not physical-device behavior.
+Run #142 completed the source audit, .NET 10 restore, WPF Release build, all 45 xUnit tests, self-contained single-file publish, checksum generation and artifact upload. CI validates compilation and packaging, not physical-device behavior.
 
 ## Network behavior
 
@@ -24,7 +24,7 @@ The Community preview has no account, backend, license-key check, telemetry, aut
 
 For an ADB probe, AETHER uses a temporary server on a loopback-only port, disables ADB mDNS discovery, and attempts to stop that isolated server after the scan; it does not attach to or stop the user's normal ADB server. A user-supplied or downloaded executable is not sandboxed, so the package must come from a source the user trusts. CI build jobs use GitHub-hosted infrastructure, but that does not add background network behavior to the published EXE.
 
-The `feat/integrated-platform-tools` branch adds Windows USB and driver diagnostics, read-only QDL detection and local diagnostic report history. Run #138 verifies that source line before the domestic download change. The branch has not been merged or tested with a physical device.
+The `feat/integrated-platform-tools` branch adds Windows USB and driver diagnostics, read-only QDL detection, local diagnostic report history and the pinned domestic Platform-Tools download. Run #142 verifies this feature build. The branch has not been merged or tested with a physical device.
 
 ## Current workspaces
 

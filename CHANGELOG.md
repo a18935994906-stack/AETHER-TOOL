@@ -9,6 +9,8 @@
 - Pinned the archive URL, byte length and SHA-256; rejected redirects, incomplete downloads and checksum mismatches before ZIP import.
 - Kept the downloaded archive temporary and deleted it after import or failure.
 - Updated the source audit, network policy, redistribution review and user-facing documentation to describe the single allowed download path.
+- Verified the feature build in [GitHub Actions Run #142](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52554830158): source audit, .NET 10 build, all 45 tests, publish and artifact upload passed.
+- Preview artifact ID: `18158817012`; ZIP SHA-256: `ce915ce846559a9e73ac14b36844c33bd721eb43dcd260b056b431ef348c8309`.
 
 ### Run #81 — local Platform-Tools staging
 

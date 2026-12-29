@@ -4,7 +4,7 @@
 
 The repository contains a .NET 10 / WPF x64 preview application with six-workspace navigation, an asynchronous read-only device probe workflow, structured activity entries and a verified-tool resolver.
 
-## Explicit mainland Platform-Tools download — implementation in progress
+## Explicit mainland Platform-Tools download — verified CI
 
 PR #1 now supports a user-triggered Windows Platform-Tools 37.0.3 download from Tencent Cloud's mainland Android SDK mirror, alongside local ZIP and directory imports. The app does not bundle or silently update ADB / Fastboot.
 
@@ -16,12 +16,12 @@ PR #1 now supports a user-triggered Windows Platform-Tools 37.0.3 download from 
 - The application still launches user-supplied ADB / Fastboot executables; these are not sandboxed. This source-level audit cannot prove arbitrary imported binaries have no independent network behavior.
 - The build process itself uses GitHub Actions and downloads build dependencies on the hosted runner; this is not runtime networking by the published EXE.
 
-**Status:** The downloader source is being added to `feat/integrated-platform-tools`. Run #138 passed before this feature. No physical-device test or Windows DPI matrix test is claimed.
+**Status:** Run #142 passed on `feat/integrated-platform-tools` with the mainland downloader. The PR remains draft and unmerged. No physical-device test or Windows DPI matrix test is claimed.
 
 ## Latest verified build
 
-- GitHub Actions run: [#138 — success](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52356444594)
-- Verified commit: `2d43827d614f5e9d49f234b423dbc506412c53f2`
+- GitHub Actions run: [#142 — success](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52554830158)
+- Verified commit: `ce451af2dd574a1e4cef41e8df8ef374e9fc55b0`
 - Windows runner: `windows-latest`
 - Static source audit: passed
 - .NET 10 restore: passed
@@ -30,8 +30,8 @@ PR #1 now supports a user-triggered Windows Platform-Tools 37.0.3 download from 
 - Self-contained single-file publish: passed
 - SHA-256 generation: passed
 - Artifact upload: passed
-- Artifact ID: `18076506088` (`AETHER-TOOL-Windows-x64-preview`, expires 2027-01-11)
-- Artifact archive digest: `sha256:a58c700a30181894b7bf7d280e8bddb50cdcdf1b26a29f0b908409ac946e64ac`
+- Artifact ID: `18158817012` (`AETHER-TOOL-Windows-x64-preview`, expires 2027-01-12)
+- Artifact archive digest: `sha256:ce915ce846559a9e73ac14b36844c33bd721eb43dcd260b056b431ef348c8309`
 
 The artifact includes the self-contained Windows x64 EXE and generated SHA-256 file. CI validates compilation and packaging, not physical-device compatibility.
 
