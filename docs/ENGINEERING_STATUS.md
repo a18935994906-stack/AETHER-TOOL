@@ -4,23 +4,24 @@
 
 The repository contains a .NET 10 / WPF x64 preview application with six-workspace navigation, an asynchronous read-only device probe workflow, structured activity entries and a verified-tool resolver.
 
-## Offline-only Community refactor — verified CI
+## Explicit mainland Platform-Tools download — implementation in progress
 
-PR #1 now removes the earlier direct-Google download experiment. The current branch supports only explicit user-selected local ZIP and directory imports.
+PR #1 now supports a user-triggered Windows Platform-Tools 37.0.3 download from Tencent Cloud's mainland Android SDK mirror, alongside local ZIP and directory imports. The app does not bundle or silently update ADB / Fastboot.
 
-- The application source contains no HTTP client, WebRequest, WebClient, DNS, TCP client or UDP client feature. The static audit checks these common APIs and rejects unreviewed NuGet dependencies in the app project.
+- The downloader is limited to one fixed HTTPS URL, rejects redirects, checks the exact archive length and verifies a pinned SHA-256 before calling the safe ZIP importer. The static audit rejects common network APIs everywhere else and rejects unreviewed NuGet dependencies in the app project.
+- The Settings action is disabled until the user checks the Android SDK license acceptance box. Download starts only after an explicit click; a failed or incomplete package is discarded.
 - ZIP import is constrained to the `platform-tools/` root, with a 100 MB archive limit, 512-entry limit, 50 MB per-entry limit and 200 MB expanded-content limit. It rejects traversal, duplicate names, nested payloads and symlinks / reparse points.
-- Selected local files are staged through the existing SHA-256 package manager. The checksum records imported bytes; it does not authenticate the ZIP's origin.
+- Downloaded or locally selected files are staged through the existing SHA-256 package manager. Per-file hashes protect staged bytes against later modification.
 - Each ADB probe uses a temporary loopback-only server port, passes `ADB_MDNS=0`, and attempts to stop that isolated server with `kill-server`. It does not intentionally discover wireless-debugging devices or stop the user's default ADB server.
 - The application still launches user-supplied ADB / Fastboot executables; these are not sandboxed. This source-level audit cannot prove arbitrary imported binaries have no independent network behavior.
 - The build process itself uses GitHub Actions and downloads build dependencies on the hosted runner; this is not runtime networking by the published EXE.
 
-**Status:** Run #137 passed for `feat/usable-readonly-workspaces`. The branch is not merged. No physical-device test or Windows DPI matrix test is claimed.
+**Status:** The downloader source is being added to `feat/integrated-platform-tools`. Run #138 passed before this feature. No physical-device test or Windows DPI matrix test is claimed.
 
 ## Latest verified build
 
-- GitHub Actions run: [#137 — success](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52355527454)
-- Verified commit: `e7cb76d73678cd2fc65564beb73601b435f67562`
+- GitHub Actions run: [#138 — success](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52356444594)
+- Verified commit: `2d43827d614f5e9d49f234b423dbc506412c53f2`
 - Windows runner: `windows-latest`
 - Static source audit: passed
 - .NET 10 restore: passed
@@ -29,8 +30,8 @@ PR #1 now removes the earlier direct-Google download experiment. The current bra
 - Self-contained single-file publish: passed
 - SHA-256 generation: passed
 - Artifact upload: passed
-- Artifact ID: `18076665134` (`AETHER-TOOL-Windows-x64-preview`, expires 2027-01-11)
-- Artifact archive digest: `sha256:8ef73e053d428193f4af1c7f64104c78a48072bc3a7bb4ab26daa208b72c7ff9`
+- Artifact ID: `18076506088` (`AETHER-TOOL-Windows-x64-preview`, expires 2027-01-11)
+- Artifact archive digest: `sha256:a58c700a30181894b7bf7d280e8bddb50cdcdf1b26a29f0b908409ac946e64ac`
 
 The artifact includes the self-contained Windows x64 EXE and generated SHA-256 file. CI validates compilation and packaging, not physical-device compatibility.
 
@@ -40,7 +41,7 @@ The preview package does not include ADB/Fastboot executables and the manifest h
 
 The source now represents unexecuted probe counts as unknown, reports tool-unavailable states accurately, and distinguishes partial scans from completed scans. The current probe service uses injectable tool/process interfaces, handles ADB and Fastboot failures independently, and distinguishes ADB `unauthorized` and `offline` rows from an empty device list. A failed ADB launch no longer prevents the Fastboot probe from running.
 
-Run #75 validates the device-probe behavior. Run #81 adds and validates the interim user-supplied tool staging workflow. The application first checks the managed user-data manifest, then the bundled manifest; each executable must pass SHA-256 validation before launch. The staging action does not download tools, bundle them into the public preview, or independently prove their provenance. Even with this entry point, the preview cannot enumerate a physical device until the user imports a valid tool folder or a separately approved package is shipped.
+Run #75 validates the device-probe behavior. Run #81 adds and validates the user-supplied tool staging workflow. The application first checks the managed user-data manifest, then the bundled manifest; each executable must pass SHA-256 validation before launch. A user can now stage a pinned package from the Tencent Cloud mirror or import a local package. The public preview still does not bundle ADB / Fastboot, and no physical device is available for compatibility validation.
 
 ## Implemented in this preview
 
@@ -64,7 +65,7 @@ Run #75 validates the device-probe behavior. Run #81 adds and validates the inte
 - Windows USB discovery reads present PnP nodes and driver state, then identifies ADB, Fastboot and Qualcomm 9008 interfaces without installing or changing drivers.
 - Home, Device, Fastboot, EDL, Backup & History and Settings each show their own workspace. Device enumeration and QDL list are read-only.
 - Backup & History lets the user choose a local directory, save aggregate diagnostic reports and review saved reports. Reports omit device instance IDs and raw probe details; the app does not copy or restore personal files.
-- Settings can import Platform-Tools from a user-selected local directory or ZIP and verifies the staged executables by SHA-256 before use.
+- Settings can download pinned Platform-Tools 37.0.3 through the Tencent Cloud mainland mirror or import a local directory / ZIP; both paths use secure staging and executable SHA-256 checks.
 
 ## Deliberately not implemented
 

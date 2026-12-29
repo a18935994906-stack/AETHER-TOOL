@@ -9,6 +9,7 @@ public sealed class MainWindowViewModel : ObservableObject
 {
     private readonly DeviceProbeService _deviceProbeService;
     private readonly ToolPackageManager _toolPackageManager;
+    private readonly PlatformToolsDownloader _platformToolsDownloader;
     private readonly EdlProbeService? _edlProbeService;
     private readonly WindowsDeviceDiscoveryService _windowsDeviceDiscoveryService;
     private readonly DeviceReportCatalog _deviceReportCatalog;
@@ -26,6 +27,7 @@ public sealed class MainWindowViewModel : ObservableObject
     private string _reportStatus = "设备报告只保存汇总状态，不包含设备实例 ID 或个人文件。";
     private bool _isProbing;
     private bool _isImportingTools;
+    private bool _hasAcceptedSdkLicense;
     private bool _hasProbeResult;
 
     public MainWindowViewModel(
@@ -33,10 +35,12 @@ public sealed class MainWindowViewModel : ObservableObject
         ToolPackageManager toolPackageManager,
         EdlProbeService? edlProbeService = null,
         WindowsDeviceDiscoveryService? windowsDeviceDiscoveryService = null,
-        DeviceReportCatalog? deviceReportCatalog = null)
+        DeviceReportCatalog? deviceReportCatalog = null,
+        PlatformToolsDownloader? platformToolsDownloader = null)
     {
         _deviceProbeService = deviceProbeService;
         _toolPackageManager = toolPackageManager;
+        _platformToolsDownloader = platformToolsDownloader ?? new PlatformToolsDownloader();
         _edlProbeService = edlProbeService;
         _windowsDeviceDiscoveryService = windowsDeviceDiscoveryService ?? new WindowsDeviceDiscoveryService();
         _deviceReportCatalog = deviceReportCatalog ?? new DeviceReportCatalog();
@@ -182,11 +186,23 @@ public sealed class MainWindowViewModel : ObservableObject
                 SaveDeviceReportCommand.NotifyCanExecuteChanged();
                 RefreshReportsCommand.NotifyCanExecuteChanged();
                 OnPropertyChanged(nameof(CanImportTools));
+                OnPropertyChanged(nameof(CanDownloadTools));
             }
         }
     }
 
     public bool CanImportTools => !IsImportingTools && !IsProbing;
+    public bool CanDownloadTools => HasAcceptedSdkLicense && CanImportTools;
+
+    public bool HasAcceptedSdkLicense
+    {
+        get => _hasAcceptedSdkLicense;
+        set
+        {
+            if (SetProperty(ref _hasAcceptedSdkLicense, value))
+                OnPropertyChanged(nameof(CanDownloadTools));
+        }
+    }
 
     public bool IsProbing
     {
@@ -199,6 +215,7 @@ public sealed class MainWindowViewModel : ObservableObject
                 SaveDeviceReportCommand.NotifyCanExecuteChanged();
                 RefreshReportsCommand.NotifyCanExecuteChanged();
                 OnPropertyChanged(nameof(CanImportTools));
+                OnPropertyChanged(nameof(CanDownloadTools));
             }
         }
     }
@@ -208,6 +225,13 @@ public sealed class MainWindowViewModel : ObservableObject
 
     public Task ImportToolsFromDirectoryAsync(string sourceDirectory) =>
         ImportToolsAsync("本地目录", () => _toolPackageManager.ImportFromDirectoryAsync(sourceDirectory));
+
+    public Task DownloadToolsFromMirrorAsync() =>
+        !HasAcceptedSdkLicense
+            ? Task.CompletedTask
+            : ImportToolsAsync(
+                $"{PlatformToolsDownloader.MirrorName}（Platform-Tools {PlatformToolsDownloader.Version}）",
+                () => _platformToolsDownloader.DownloadAndImportAsync(_toolPackageManager));
 
     public void SetBackupDirectory(string path)
     {
@@ -281,7 +305,7 @@ public sealed class MainWindowViewModel : ObservableObject
 
         IsImportingTools = true;
         ToolPackageStatus = $"正在从{sourceDescription}导入工具并计算 SHA-256…";
-        AddLog("RUN", $"开始从{sourceDescription}导入 Platform-Tools；仅访问本地文件，不会联网。");
+        AddLog("RUN", $"开始从{sourceDescription}获取 Platform-Tools。");
 
         try
         {

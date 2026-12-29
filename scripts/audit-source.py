@@ -34,6 +34,7 @@ required = [
     "Aether.Tool/Services/DeviceOutputParser.cs",
     "Aether.Tool/Services/CompositeToolResolver.cs",
     "Aether.Tool/Services/ToolPackageManager.cs",
+    "Aether.Tool/Services/PlatformToolsDownloader.cs",
     "Aether.Tool/Services/EmbeddedToolResolver.cs",
     "Aether.Tool/Services/EdlProbeService.cs",
     "Aether.Tool/Services/WindowsDeviceDiscoveryService.cs",
@@ -79,10 +80,34 @@ network_api_patterns = [
     (r"\bSystem\.Net\.(?:Http|Dns)\b", "System.Net networking"),
 ]
 for source_path in (ROOT / "Aether.Tool").rglob("*.cs"):
+    if source_path.name == "PlatformToolsDownloader.cs":
+        continue
     source_text = source_path.read_text(encoding="utf-8")
     for pattern, label in network_api_patterns:
         check(re.search(pattern, source_text) is None,
-              f"Application source must remain offline; found {label} in {source_path.relative_to(ROOT)}")
+              f"Unexpected network API outside the pinned Platform-Tools downloader: {label} in {source_path.relative_to(ROOT)}")
+
+platform_tools_downloader = (ROOT / "Aether.Tool/Services/PlatformToolsDownloader.cs").read_text(encoding="utf-8")
+check('"https://mirrors.cloud.tencent.com/AndroidSDK/platform-tools_r37.0.3-win.zip"' in platform_tools_downloader,
+      "Platform-Tools download must use the pinned Tencent Cloud mainland mirror URL")
+download_urls = re.findall(r'https://[^\s"<>]+', platform_tools_downloader)
+check(download_urls == ["https://mirrors.cloud.tencent.com/AndroidSDK/platform-tools_r37.0.3-win.zip"],
+      "Platform-Tools downloader must not add an alternate URL or fallback host")
+check("AllowAutoRedirect = false" in platform_tools_downloader,
+      "Platform-Tools download must reject unreviewed redirect destinations")
+check("89d108360a3bf2924d3bea837239edaccc22fd6ff5befd3787c4348a9fe4f09d" in platform_tools_downloader
+      and "SHA256.HashDataAsync" in platform_tools_downloader,
+      "Downloaded Platform-Tools must match the pinned archive SHA-256")
+check("ArchiveLength = 8_188_601" in platform_tools_downloader
+      and "ImportFromZipAsync" in platform_tools_downloader,
+      "Downloader must enforce the pinned archive size and reuse the safe ZIP importer")
+check(platform_tools_downloader.count("HttpClient") == 1
+      and "WebClient" not in platform_tools_downloader
+      and "HttpWebRequest" not in platform_tools_downloader
+      and "Dns." not in platform_tools_downloader,
+      "The only HTTP client must be the narrowly scoped Platform-Tools downloader")
+check("temporaryDirectory" in platform_tools_downloader and "File.Delete(archivePath)" in platform_tools_downloader,
+      "Downloaded archives must be deleted after import or failure")
 check("<PlatformTarget>x64</PlatformTarget>" in project, "x64 platform target missing")
 check("tool-manifest.json" in project and "CopyToOutputDirectory" in project, "Tool manifest is not copied to output")
 check("EmbeddedResource" in project and "Aether.Toolchain.manifest.json" in project,
@@ -224,8 +249,15 @@ check('Click="ChooseBackupDirectory_Click"' in main_xaml
       and "SaveDeviceReportCommand" in main_xaml
       and "RefreshReportsCommand" in main_xaml,
       "Backup workspace must expose local directory selection and report history actions")
-check("InstallOfficialTools_Click" not in main_xaml and "下载并安装官方" not in main_xaml,
-      "Online installer UI must not be exposed in the offline Community build")
+check('Click="DownloadToolsFromMirror_Click"' in main_xaml
+      and "CanDownloadTools" in main_xaml
+      and "HasAcceptedSdkLicense" in main_xaml,
+      "Domestic Platform-Tools download must be explicit and gated on SDK license acceptance")
+check("DownloadToolsFromMirrorAsync" in view_model,
+      "Settings must connect the explicit mirror download action to the package importer")
+check('Click="OpenSdkLicense_Click"' in main_xaml and "OpenSdkLicense_Click" in
+      (ROOT / "Aether.Tool/MainWindow.xaml.cs").read_text(encoding="utf-8"),
+      "Settings must expose the Android SDK license and release-notes page")
 check("ImportToolsFromZipAsync" in view_model, "ViewModel ZIP import path missing")
 edl_service = (ROOT / "Aether.Tool/Services/EdlProbeService.cs").read_text(encoding="utf-8")
 check('qdlPath, ["list"]' in edl_service,
@@ -294,4 +326,4 @@ if errors:
     for error in errors:
         print(f"ERROR: {error}")
     sys.exit(1)
-print("Audit scope: XML structure, WPF target, offline-only application networking boundary, manifest, hash-gated tool resolution, ZIP import safety, process safety, read-only probe boundary and workspace entries.")
+print("Audit scope: XML structure, WPF target, pinned Platform-Tools download boundary, manifest, hash-gated tool resolution, ZIP import safety, process safety, read-only probe boundary and workspace entries.")

@@ -89,7 +89,7 @@ No unpinned downloads, moving `latest` URLs, unknown mirrors or user-supplied ex
 - Reject path traversal, unexpected file names, duplicate paths and unexpected resource entries.
 - Keep license/notice files beside the runtime payload and expose them from Settings / About.
 - Do not require administrator rights for extraction.
-- Do not add telemetry, update checks or application-to-internet communication.
+- Do not add telemetry, update checks or background application-to-internet communication. The separate user-triggered Platform-Tools download is documented in `NETWORK_POLICY.md` and is outside this embedded-toolchain plan.
 - Resolve embedded tools first; allow a user-imported override only as an explicit advanced option.
 
 ## Device safety boundary

@@ -57,6 +57,29 @@ public partial class MainWindow : Window
             await viewModel.ImportToolsFromZipAsync(dialog.FileName);
     }
 
+    private async void DownloadToolsFromMirror_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel viewModel)
+            await viewModel.DownloadToolsFromMirrorAsync();
+    }
+
+    private void OpenSdkLicense_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(
+                "https://developer.android.google.cn/tools/releases/platform-tools?hl=zh-cn")
+            {
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "无法打开 Android SDK 许可页面：" + ex.Message, "AETHER TOOL",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
     private async void ImportTools_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog

@@ -2,6 +2,14 @@
 
 ## v0.3.0 — Windows x64 Preview
 
+### Domestic Platform-Tools download
+
+- Added an explicit Settings action to download pinned Windows Platform-Tools 37.0.3 from the Tencent Cloud mainland mirror.
+- Required acceptance of the Android SDK license before enabling the download action.
+- Pinned the archive URL, byte length and SHA-256; rejected redirects, incomplete downloads and checksum mismatches before ZIP import.
+- Kept the downloaded archive temporary and deleted it after import or failure.
+- Updated the source audit, network policy, redistribution review and user-facing documentation to describe the single allowed download path.
+
 ### Run #81 — local Platform-Tools staging
 
 - Added a Settings action that lets the user select adb.exe from a local Platform-Tools folder; fastboot.exe must be in the same folder.
