@@ -1,5 +1,8 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.IO;
+using System.Net;
+using System.Net.Sockets;
 using Aether.Tool.Models;
 
 namespace Aether.Tool.Services;
@@ -33,10 +36,16 @@ public sealed class DeviceProbeService
         }
         else
         {
+            int? adbServerPort = null;
             try
             {
+                // Use an isolated localhost ADB server instead of attaching to a possibly
+                // pre-existing user server. The child process receives ADB_MDNS=0.
+                adbServerPort = GetAvailableLoopbackPort();
+                var portArgument = adbServerPort.Value.ToString(CultureInfo.InvariantCulture);
                 var result = await _processRunner.RunAsync(
-                    adbPath, ["devices", "-l"], TimeSpan.FromSeconds(10), cancellationToken);
+                    adbPath, ["-P", portArgument, "devices", "-l"],
+                    TimeSpan.FromSeconds(10), cancellationToken);
 
                 if (result.TimedOut)
                 {
@@ -73,6 +82,26 @@ public sealed class DeviceProbeService
             {
                 adbStatus = "ADB 启动失败";
                 details.Add($"ADB：无法启动工具（{ex.GetType().Name}: {ex.Message}）。");
+            }
+            finally
+            {
+                if (adbServerPort is int port)
+                {
+                    try
+                    {
+                        var cleanup = await _processRunner.RunAsync(
+                            adbPath,
+                            ["-P", port.ToString(CultureInfo.InvariantCulture), "kill-server"],
+                            TimeSpan.FromSeconds(5),
+                            CancellationToken.None);
+                        if (cleanup.TimedOut || cleanup.ExitCode != 0)
+                            details.Add("ADB：本次探测使用的本机临时服务未能确认关闭。");
+                    }
+                    catch (Exception ex) when (IsToolLaunchException(ex))
+                    {
+                        details.Add($"ADB：关闭本机临时服务失败（{ex.GetType().Name}）。");
+                    }
+                }
             }
         }
 
@@ -138,6 +167,20 @@ public sealed class DeviceProbeService
             adbCount,
             fastbootCount,
             detail);
+    }
+
+    private static int GetAvailableLoopbackPort()
+    {
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        try
+        {
+            return ((IPEndPoint)listener.LocalEndpoint).Port;
+        }
+        finally
+        {
+            listener.Stop();
+        }
     }
 
     private static bool IsToolLaunchException(Exception exception) =>

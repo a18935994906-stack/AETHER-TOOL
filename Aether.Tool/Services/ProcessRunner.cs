@@ -30,6 +30,11 @@ public sealed class ProcessRunner : IProcessRunner
         foreach (var argument in arguments)
             startInfo.ArgumentList.Add(argument);
 
+        // The ADB server inherits this setting when the local client starts it.
+        // Keep AETHER's read-only USB probe from enabling wireless-debugging mDNS discovery.
+        if (string.Equals(Path.GetFileName(executablePath), "adb.exe", StringComparison.OrdinalIgnoreCase))
+            startInfo.Environment["ADB_MDNS"] = "0";
+
         using var process = new Process { StartInfo = startInfo };
         if (!process.Start())
             throw new InvalidOperationException("The diagnostic tool process could not be started.");

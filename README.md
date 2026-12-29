@@ -7,16 +7,24 @@ A Windows desktop workbench for Android device engineering and maintenance. AETH
 
 ## v0.3.0 Windows x64 Preview
 
-**Latest verified CI build: Run #81 passed**
+**Latest verified feature build: Run #142 passed**
 
 - Target: Windows x64
 - UI: .NET 10 / WPF
 - Packaging: self-contained, single-file EXE
-- Build: [GitHub Actions run #81](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52196410401)
-- Artifact: `AETHER-TOOL-Windows-x64-preview` (Artifact ID `18011115468`)
-- Published EXE SHA-256: `e512b60ff73d95e49892bb4a5ec51c106bde0cd3903fa7d82bb1392d09bee1e3`
+- Build: [GitHub Actions run #142](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52554830158)
+- Artifact: `AETHER-TOOL-Windows-x64-preview` (Artifact ID `18158817012`, expires 2027-01-12)
+- Artifact ZIP SHA-256: `ce915ce846559a9e73ac14b36844c33bd721eb43dcd260b056b431ef348c8309`
 
-Run #81 completed source audit, restore, WPF build, xUnit tests, publish, checksum generation and artifact upload. The downloaded ZIP digest matches the GitHub artifact digest, and the EXE hash matches the included checksum file. The preview archive contains no PDB debug-symbol file.
+Run #142 completed the source audit, .NET 10 restore, WPF Release build, all 45 xUnit tests, self-contained single-file publish, checksum generation and artifact upload. CI validates compilation and packaging, not physical-device behavior.
+
+## Network behavior
+
+The Community preview has no account, backend, license-key check, telemetry, auto-update check or background download. In Settings, after accepting the Android SDK license and clicking the download button, it downloads the pinned Windows Platform-Tools 37.0.3 archive from one fixed Tencent Cloud mainland mirror URL. It checks the full archive against a pinned SHA-256 before passing it to the existing safe ZIP importer. A failed or mismatched download is not imported, and the temporary ZIP is deleted. Local ZIP and directory imports remain available. The app does not follow redirects or contact other download hosts.
+
+For an ADB probe, AETHER uses a temporary server on a loopback-only port, disables ADB mDNS discovery, and attempts to stop that isolated server after the scan; it does not attach to or stop the user's normal ADB server. A user-supplied or downloaded executable is not sandboxed, so the package must come from a source the user trusts. CI build jobs use GitHub-hosted infrastructure, but that does not add background network behavior to the published EXE.
+
+The `feat/integrated-platform-tools` branch adds Windows USB and driver diagnostics, read-only QDL detection, local diagnostic report history and the pinned domestic Platform-Tools download. Run #142 verifies this feature build. The branch has not been merged or tested with a physical device.
 
 ## Current workspaces
 
@@ -41,23 +49,27 @@ The UI contains separate content surfaces for all six workspaces rather than reu
 - Independent ADB/Fastboot probe handling; a failure to start one tool does not block the other probe.
 - ADB status distinguishes authorized, unauthorized and offline rows.
 - Service-level xUnit tests for missing tools, partial probes, unauthorized devices and tool-start failure.
-- Optional Settings workflow to import a user-provided Platform-Tools directory for local device testing.
+- Settings workflow to download the pinned Platform-Tools 37.0.3 package from the Tencent Cloud mainland mirror or import a user-provided ZIP / directory.
+- Fixed URL, fixed archive size and pinned SHA-256 validation before the downloaded package reaches the safe ZIP importer.
 - Content-fingerprinted staging under `%LOCALAPPDATA%\AETHER TOOL`, copying only adb.exe, fastboot.exe, adjacent DLLs, NOTICE / LICENSE files and source.properties.
 - SHA-256 manifest generation and composite resolution of user-staged tools before bundled tools.
 - xUnit coverage for ADB/Fastboot output parsing and ToolResolver hash/path/manifest validation.
 - Read-only ADB discovery through `adb devices -l` and Fastboot discovery through `fastboot devices`.
+- Windows USB PnP discovery with ADB, Fastboot and Qualcomm 9008 classification plus driver-state details.
+- A read-only Qualcomm QDL list probe when the packaged host utility is available.
+- A local backup-directory setting with saved aggregate diagnostic reports and history; no personal-file copy or restore.
 - Windows x64 CI build, self-contained single-file publish and SHA-256 generation.
 
 ## Not included / not implemented
 
-- ADB and Fastboot host binaries are not bundled in this preview. Their manifest hashes are intentionally empty, so device probing reports that the tools are not ready until approved binaries are staged and verified.
-- Qualcomm 9008 USB enumeration and QDL communication are not connected.
+- ADB and Fastboot host binaries are not bundled in this preview. Their manifest hashes are intentionally empty until the user completes the mirror download or imports a local package; the staged files are then verified before execution.
+- Qualcomm 9008 detection uses Windows USB PnP metadata. QDL is limited to list-only detection; no programmer profiles or hardware compatibility are included.
 - No device-specific Firehose programmer profiles are included.
 - No partition read/write, flashing, erasing, rebooting, booting, GPT editing or XML execution is exposed.
-- The application does not install USB drivers. The local import workflow does not download binaries or independently authenticate their origin; import only a Platform-Tools folder obtained from the official Android Developers source.
+- The application does not install USB drivers. The pinned download verifies archive bytes against the recorded upstream SHA-256; local ZIP / directory import verifies staged files but does not authenticate the archive's origin. Imported executables are not sandboxed.
 - No physical-device compatibility or Windows DPI test is claimed yet.
 
-A successful CI build validates compilation and packaging only; it does not validate hardware support. The public preview still omits the ADB/Fastboot executables and deliberately leaves their bundled hashes empty. The new Settings import path lets a user stage their own tools locally; until a valid package is imported, the app cannot enumerate a physical device. These changes improve diagnostic accuracy but are not evidence of successful USB hardware detection.
+A successful CI build validates compilation and packaging only; it does not validate hardware support. The public preview still omits ADB/Fastboot executables and deliberately leaves their bundled hashes empty, so a user must download the pinned package or import a local one before protocol probes can run. Windows USB PnP diagnostics run independently and can still identify recognized interfaces and driver problems. Saved history contains aggregate diagnostic status only; personal files are not copied or restored. No physical-device compatibility is claimed.
 
 ## Build locally
 
@@ -75,3 +87,4 @@ dotnet publish .\Aether.Tool\Aether.Tool.csproj -c Release -r win-x64 --self-con
 - Tools must be present in the application package and verified before execution.
 - Device-specific payloads must be matched to a verified device profile.
 - Unsupported capabilities must be labeled as unavailable, not presented as working controls.
+- The Community build has no background internet behavior; the only application download is the explicit, pinned Tencent Cloud Platform-Tools action in Settings.

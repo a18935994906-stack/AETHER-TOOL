@@ -9,32 +9,52 @@ public sealed class MainWindowViewModel : ObservableObject
 {
     private readonly DeviceProbeService _deviceProbeService;
     private readonly ToolPackageManager _toolPackageManager;
+    private readonly PlatformToolsDownloader _platformToolsDownloader;
+    private readonly EdlProbeService? _edlProbeService;
+    private readonly WindowsDeviceDiscoveryService _windowsDeviceDiscoveryService;
+    private readonly DeviceReportCatalog _deviceReportCatalog;
     private NavigationItem? _selectedNavigationItem;
     private string _deviceSummary = "尚未扫描设备";
     private string _adbStatus = "等待探测";
     private string _fastbootStatus = "等待探测";
-    private string _edlStatus = "未接入真实设备探测";
+    private string _edlStatus = "等待 Windows 设备识别";
     private string _probeDetails = "连接设备后，点击“扫描设备”。";
     private string _lastProbeTime = "从未扫描";
     private string _toolPackageStatus;
+    private string _usbDeviceSummary = "尚未枚举 Windows USB 设备";
+    private string _usbDeviceDetails = "扫描时会同时检查 Android 与 Qualcomm USB 接口和驱动状态。";
+    private string _backupDirectoryPath;
+    private string _reportStatus = "设备报告只保存汇总状态，不包含设备实例 ID 或个人文件。";
     private bool _isProbing;
     private bool _isImportingTools;
+    private bool _hasAcceptedSdkLicense;
+    private bool _hasProbeResult;
 
     public MainWindowViewModel(
         DeviceProbeService deviceProbeService,
-        ToolPackageManager toolPackageManager)
+        ToolPackageManager toolPackageManager,
+        EdlProbeService? edlProbeService = null,
+        WindowsDeviceDiscoveryService? windowsDeviceDiscoveryService = null,
+        DeviceReportCatalog? deviceReportCatalog = null,
+        PlatformToolsDownloader? platformToolsDownloader = null)
     {
         _deviceProbeService = deviceProbeService;
         _toolPackageManager = toolPackageManager;
+        _platformToolsDownloader = platformToolsDownloader ?? new PlatformToolsDownloader();
+        _edlProbeService = edlProbeService;
+        _windowsDeviceDiscoveryService = windowsDeviceDiscoveryService ?? new WindowsDeviceDiscoveryService();
+        _deviceReportCatalog = deviceReportCatalog ?? new DeviceReportCatalog();
         _toolPackageStatus = toolPackageManager.GetInstalledSummary();
+        _backupDirectoryPath = _deviceReportCatalog.BackupDirectoryPath;
+        Reports = new ObservableCollection<DeviceReportEntry>(_deviceReportCatalog.GetReports());
 
         NavigationItems = new ObservableCollection<NavigationItem>
         {
             new("home", "⌂", "首页概览", "设备连接状态、协议工具状态与最近活动。"),
             new("device", "▣", "设备管理", "ADB 设备枚举与只读连接诊断。"),
             new("fastboot", "⌘", "Fastboot / FB", "Fastboot 环境识别与连接状态查看。"),
-            new("edl", "▤", "Qualcomm EDL / 9008", "9008 工作区规划；真实 EDL 后端尚未接入。"),
-            new("backup", "▧", "备份与历史", "备份索引、校验信息与操作记录。"),
+            new("edl", "▤", "Qualcomm EDL / 9008", "Windows USB / 驱动识别与 QDL 只读枚举。"),
+            new("backup", "▧", "备份与历史", "本地报告目录、设备诊断报告与历史记录。"),
             new("settings", "⚙", "设置", "工具包状态、显示选项与应用信息。")
         };
 
@@ -47,12 +67,19 @@ public sealed class MainWindowViewModel : ObservableObject
 
         RefreshDevicesCommand = new AsyncRelayCommand(
             RefreshDevicesAsync, () => !IsProbing && !IsImportingTools);
+        SaveDeviceReportCommand = new AsyncRelayCommand(
+            SaveDeviceReportAsync, () => _hasProbeResult && !IsProbing && !IsImportingTools);
+        RefreshReportsCommand = new AsyncRelayCommand(
+            RefreshReportsAsync, () => !IsProbing && !IsImportingTools);
         AddLog("INFO", _toolPackageStatus);
     }
 
     public ObservableCollection<NavigationItem> NavigationItems { get; }
     public ObservableCollection<LogEntry> Logs { get; }
+    public ObservableCollection<DeviceReportEntry> Reports { get; }
     public AsyncRelayCommand RefreshDevicesCommand { get; }
+    public AsyncRelayCommand SaveDeviceReportCommand { get; }
+    public AsyncRelayCommand RefreshReportsCommand { get; }
 
     public NavigationItem? SelectedNavigationItem
     {
@@ -76,8 +103,8 @@ public sealed class MainWindowViewModel : ObservableObject
         "home" => "总览",
         "device" => "只读诊断",
         "fastboot" => "环境识别",
-        "edl" => "开发中",
-        "backup" => "索引预览",
+        "edl" => "设备与驱动只读诊断",
+        "backup" => "本地报告历史",
         "settings" => "应用配置",
         _ => "工作区"
     };
@@ -124,6 +151,30 @@ public sealed class MainWindowViewModel : ObservableObject
         private set => SetProperty(ref _toolPackageStatus, value);
     }
 
+    public string UsbDeviceSummary
+    {
+        get => _usbDeviceSummary;
+        private set => SetProperty(ref _usbDeviceSummary, value);
+    }
+
+    public string UsbDeviceDetails
+    {
+        get => _usbDeviceDetails;
+        private set => SetProperty(ref _usbDeviceDetails, value);
+    }
+
+    public string BackupDirectoryPath
+    {
+        get => _backupDirectoryPath;
+        private set => SetProperty(ref _backupDirectoryPath, value);
+    }
+
+    public string ReportStatus
+    {
+        get => _reportStatus;
+        private set => SetProperty(ref _reportStatus, value);
+    }
+
     public bool IsImportingTools
     {
         get => _isImportingTools;
@@ -132,12 +183,26 @@ public sealed class MainWindowViewModel : ObservableObject
             if (SetProperty(ref _isImportingTools, value))
             {
                 RefreshDevicesCommand.NotifyCanExecuteChanged();
+                SaveDeviceReportCommand.NotifyCanExecuteChanged();
+                RefreshReportsCommand.NotifyCanExecuteChanged();
                 OnPropertyChanged(nameof(CanImportTools));
+                OnPropertyChanged(nameof(CanDownloadTools));
             }
         }
     }
 
     public bool CanImportTools => !IsImportingTools && !IsProbing;
+    public bool CanDownloadTools => HasAcceptedSdkLicense && CanImportTools;
+
+    public bool HasAcceptedSdkLicense
+    {
+        get => _hasAcceptedSdkLicense;
+        set
+        {
+            if (SetProperty(ref _hasAcceptedSdkLicense, value))
+                OnPropertyChanged(nameof(CanDownloadTools));
+        }
+    }
 
     public bool IsProbing
     {
@@ -147,25 +212,106 @@ public sealed class MainWindowViewModel : ObservableObject
             if (SetProperty(ref _isProbing, value))
             {
                 RefreshDevicesCommand.NotifyCanExecuteChanged();
+                SaveDeviceReportCommand.NotifyCanExecuteChanged();
+                RefreshReportsCommand.NotifyCanExecuteChanged();
                 OnPropertyChanged(nameof(CanImportTools));
+                OnPropertyChanged(nameof(CanDownloadTools));
             }
         }
     }
 
-    public async Task ImportToolsFromDirectoryAsync(string sourceDirectory)
+    public Task ImportToolsFromZipAsync(string archivePath) =>
+        ImportToolsAsync("本地 ZIP", () => _toolPackageManager.ImportFromZipAsync(archivePath));
+
+    public Task ImportToolsFromDirectoryAsync(string sourceDirectory) =>
+        ImportToolsAsync("本地目录", () => _toolPackageManager.ImportFromDirectoryAsync(sourceDirectory));
+
+    public Task DownloadToolsFromMirrorAsync() =>
+        !HasAcceptedSdkLicense
+            ? Task.CompletedTask
+            : ImportToolsAsync(
+                $"{PlatformToolsDownloader.MirrorName}（Platform-Tools {PlatformToolsDownloader.Version}）",
+                () => _platformToolsDownloader.DownloadAndImportAsync(_toolPackageManager));
+
+    public void SetBackupDirectory(string path)
+    {
+        try
+        {
+            _deviceReportCatalog.SetBackupDirectory(path);
+            BackupDirectoryPath = _deviceReportCatalog.BackupDirectoryPath;
+            ReportStatus = "本地备份目录已更新。";
+            AddLog("INFO", "本地报告与备份目录已更新。");
+            _ = RefreshReportsAsync();
+        }
+        catch (Exception ex)
+        {
+            ReportStatus = "目录设置失败：" + ex.Message;
+            AddLog("ERROR", ReportStatus);
+        }
+    }
+
+    private async Task SaveDeviceReportAsync()
+    {
+        if (!_hasProbeResult)
+        {
+            ReportStatus = "请先扫描设备，再保存本次诊断报告。";
+            return;
+        }
+
+        try
+        {
+            var report = await Task.Run(() => _deviceReportCatalog.SaveReport(
+                DeviceSummary,
+                AdbStatus,
+                FastbootStatus,
+                EdlStatus,
+                ToolPackageStatus));
+            Reports.Insert(0, report);
+            ReportStatus = $"已保存诊断报告：{report.FileName}";
+            AddLog("INFO", "已将设备状态汇总保存到本地报告历史。");
+        }
+        catch (Exception ex)
+        {
+            ReportStatus = "报告保存失败：" + ex.Message;
+            AddLog("ERROR", ReportStatus);
+        }
+    }
+
+    private async Task RefreshReportsAsync()
+    {
+        try
+        {
+            var reports = await Task.Run(_deviceReportCatalog.GetReports);
+            Reports.Clear();
+            foreach (var report in reports)
+                Reports.Add(report);
+            ReportStatus = reports.Count == 0
+                ? "目录中还没有设备报告。"
+                : $"已载入 {reports.Count} 条本地设备报告。";
+        }
+        catch (Exception ex)
+        {
+            ReportStatus = "读取报告历史失败：" + ex.Message;
+            AddLog("ERROR", ReportStatus);
+        }
+    }
+
+    private async Task ImportToolsAsync(
+        string sourceDescription,
+        Func<Task<ToolPackageImportResult>> importOperation)
     {
         if (IsImportingTools || IsProbing)
             return;
 
         IsImportingTools = true;
-        ToolPackageStatus = "正在导入用户选择的工具文件并计算 SHA-256…";
-        AddLog("RUN", "开始导入本地 Platform-Tools；不会联网下载工具。");
+        ToolPackageStatus = $"正在从{sourceDescription}导入工具并计算 SHA-256…";
+        AddLog("RUN", $"开始从{sourceDescription}获取 Platform-Tools。");
 
         try
         {
-            var result = await _toolPackageManager.ImportFromDirectoryAsync(sourceDirectory);
+            var result = await importOperation();
             ToolPackageStatus =
-                $"已导入 Platform-Tools {result.PackageVersion}（{result.ImportedFileCount} 个文件）；执行前会逐项校验 SHA-256。";
+                $"已从{sourceDescription}导入 Platform-Tools {result.PackageVersion}（{result.ImportedFileCount} 个文件）；执行前会逐项校验 SHA-256。";
             AddLog("INFO",
                 $"本地工具包导入完成：版本 {result.PackageVersion}，指纹 {result.PackageFingerprint[..12]}。");
         }
@@ -191,12 +337,48 @@ public sealed class MainWindowViewModel : ObservableObject
 
         try
         {
+            WindowsDeviceDiscoverySnapshot? windowsDevices = null;
+            try
+            {
+                windowsDevices = await _windowsDeviceDiscoveryService.ScanAsync();
+                UsbDeviceSummary = windowsDevices.Summary;
+                UsbDeviceDetails = windowsDevices.Details;
+                AddLog("INFO", windowsDevices.Summary);
+            }
+            catch (Exception ex)
+            {
+                UsbDeviceSummary = "Windows USB 识别失败";
+                UsbDeviceDetails = ex.Message;
+                AddLog("WARN", "Windows USB / 驱动枚举失败：" + ex.Message);
+            }
+
             var result = await _deviceProbeService.ProbeAsync();
             AdbStatus = result.AdbStatus;
             FastbootStatus = result.FastbootStatus;
             DeviceSummary = result.DeviceSummary;
-            ProbeDetails = result.Detail;
+            ProbeDetails = result.Detail + Environment.NewLine + Environment.NewLine
+                + "Windows USB / 驱动诊断：" + Environment.NewLine
+                + (windowsDevices?.Details ?? UsbDeviceDetails);
+            if (_edlProbeService is not null)
+            {
+                var edlResult = await _edlProbeService.ProbeAsync();
+                EdlStatus = edlResult.Status;
+                ProbeDetails += Environment.NewLine + Environment.NewLine
+                    + "Qualcomm EDL / 9008：" + edlResult.Detail;
+                if (!edlResult.ToolAvailable && windowsDevices?.Qualcomm9008Count > 0)
+                    EdlStatus = $"Windows 已发现 {windowsDevices.Qualcomm9008Count} 个 9008 接口；QDL 工具未就绪";
+                else if (!edlResult.ToolAvailable)
+                    EdlStatus = "未发现 9008 接口；QDL 工具未就绪";
+                if (!edlResult.ToolAvailable)
+                    AddLog("WARN", "QDL 尚未随本次构建内置；Windows USB 识别结果仍可用于 9008 连接诊断。");
+                else if (!edlResult.CommandSucceeded)
+                    AddLog("WARN", "QDL EDL 枚举未成功：" + edlResult.Status);
+                else
+                    AddLog("INFO", "QDL EDL 只读枚举完成。");
+            }
             LastProbeTime = result.CheckedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
+            _hasProbeResult = true;
+            SaveDeviceReportCommand.NotifyCanExecuteChanged();
             if (result.AdbDeviceCount is null && result.FastbootDeviceCount is null)
                 AddLog("WARN", "设备扫描未获得有效结果：工具缺失、启动失败或执行异常；当前 0 不代表设备未连接。");
             else if (result.AdbDeviceCount is null || result.FastbootDeviceCount is null)

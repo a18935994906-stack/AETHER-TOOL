@@ -4,10 +4,24 @@
 
 The repository contains a .NET 10 / WPF x64 preview application with six-workspace navigation, an asynchronous read-only device probe workflow, structured activity entries and a verified-tool resolver.
 
+## Explicit mainland Platform-Tools download — verified CI
+
+PR #1 now supports a user-triggered Windows Platform-Tools 37.0.3 download from Tencent Cloud's mainland Android SDK mirror, alongside local ZIP and directory imports. The app does not bundle or silently update ADB / Fastboot.
+
+- The downloader is limited to one fixed HTTPS URL, rejects redirects, checks the exact archive length and verifies a pinned SHA-256 before calling the safe ZIP importer. The static audit rejects common network APIs everywhere else and rejects unreviewed NuGet dependencies in the app project.
+- The Settings action is disabled until the user checks the Android SDK license acceptance box. Download starts only after an explicit click; a failed or incomplete package is discarded.
+- ZIP import is constrained to the `platform-tools/` root, with a 100 MB archive limit, 512-entry limit, 50 MB per-entry limit and 200 MB expanded-content limit. It rejects traversal, duplicate names, nested payloads and symlinks / reparse points.
+- Downloaded or locally selected files are staged through the existing SHA-256 package manager. Per-file hashes protect staged bytes against later modification.
+- Each ADB probe uses a temporary loopback-only server port, passes `ADB_MDNS=0`, and attempts to stop that isolated server with `kill-server`. It does not intentionally discover wireless-debugging devices or stop the user's default ADB server.
+- The application still launches user-supplied ADB / Fastboot executables; these are not sandboxed. This source-level audit cannot prove arbitrary imported binaries have no independent network behavior.
+- The build process itself uses GitHub Actions and downloads build dependencies on the hosted runner; this is not runtime networking by the published EXE.
+
+**Status:** Run #142 passed on `feat/integrated-platform-tools` with the mainland downloader. The PR remains draft and unmerged. No physical-device test or Windows DPI matrix test is claimed.
+
 ## Latest verified build
 
-- GitHub Actions run: [#81 — success](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52196410401)
-- Verified commit: `cdfc1c04953af2811b6174e4b707270c5fc0ed9b`
+- GitHub Actions run: [#142 — success](https://github.com/a18935994906-stack/AETHER-TOOL/actions/runs/52554830158)
+- Verified commit: `ce451af2dd574a1e4cef41e8df8ef374e9fc55b0`
 - Windows runner: `windows-latest`
 - Static source audit: passed
 - .NET 10 restore: passed
@@ -16,11 +30,10 @@ The repository contains a .NET 10 / WPF x64 preview application with six-workspa
 - Self-contained single-file publish: passed
 - SHA-256 generation: passed
 - Artifact upload: passed
-- Artifact ID: `18011115468` (`AETHER-TOOL-Windows-x64-preview`)
-- Artifact archive digest: `sha256:50cfd323c99c17e117c747df34cdfbc265379cd67c3a479f697f02b2e8e0a1a6`
-- Published EXE SHA-256: `e512b60ff73d95e49892bb4a5ec51c106bde0cd3903fa7d82bb1392d09bee1e3`
+- Artifact ID: `18158817012` (`AETHER-TOOL-Windows-x64-preview`, expires 2027-01-12)
+- Artifact archive digest: `sha256:ce915ce846559a9e73ac14b36844c33bd721eb43dcd260b056b431ef348c8309`
 
-The downloaded artifact was inspected. Its ZIP digest matches the GitHub artifact digest, and the EXE SHA-256 matches the included `SHA256SUMS.txt`. The EXE is a PE32+ Windows x64 GUI executable. The archive contains only the EXE, tool manifest and checksum file; no PDB debug-symbol file is included. CI validates compilation and packaging, not physical-device compatibility.
+The artifact includes the self-contained Windows x64 EXE and generated SHA-256 file. CI validates compilation and packaging, not physical-device compatibility.
 
 ## Device probe issue found from user screenshot
 
@@ -28,7 +41,7 @@ The preview package does not include ADB/Fastboot executables and the manifest h
 
 The source now represents unexecuted probe counts as unknown, reports tool-unavailable states accurately, and distinguishes partial scans from completed scans. The current probe service uses injectable tool/process interfaces, handles ADB and Fastboot failures independently, and distinguishes ADB `unauthorized` and `offline` rows from an empty device list. A failed ADB launch no longer prevents the Fastboot probe from running.
 
-Run #75 validates the device-probe behavior. Run #81 adds and validates the interim user-supplied tool staging workflow. The application first checks the managed user-data manifest, then the bundled manifest; each executable must pass SHA-256 validation before launch. The staging action does not download tools, bundle them into the public preview, or independently prove their provenance. Even with this entry point, the preview cannot enumerate a physical device until the user imports a valid tool folder or a separately approved package is shipped.
+Run #75 validates the device-probe behavior. Run #81 adds and validates the user-supplied tool staging workflow. The application first checks the managed user-data manifest, then the bundled manifest; each executable must pass SHA-256 validation before launch. A user can now stage a pinned package from the Tencent Cloud mirror or import a local package. The public preview still does not bundle ADB / Fastboot, and no physical device is available for compatibility validation.
 
 ## Implemented in this preview
 
@@ -36,7 +49,7 @@ Run #75 validates the device-probe behavior. Run #81 adds and validates the inte
 - Six distinct workspace content surfaces; navigation now switches the displayed content instead of only changing the heading.
 - Dark graphite / cool-blue UI foundation.
 - MVVM property notification and asynchronous command helper.
-- ADB/Fastboot probing through the exact read-only commands `adb devices -l` and `fastboot devices`.
+- ADB/Fastboot probing uses read-only `adb -P <isolated-loopback-port> devices -l` and `fastboot devices`; ADB mDNS discovery is disabled for AETHER-launched probes and that temporary server is explicitly stopped.
 - Process execution with discrete argument tokens, redirected output, timeout handling and process-tree termination.
 - Tool resolution restricted to paths inside the application directory and an explicit manifest.
 - SHA-256 verification before a host utility is allowed to run.
@@ -49,11 +62,15 @@ Run #75 validates the device-probe behavior. Run #81 adds and validates the inte
 - Windows x64 self-contained single-file build workflow.
 - Optional local Platform-Tools import from Settings: requires adb.exe and fastboot.exe in the same user-selected directory, stages only those executables, adjacent DLLs (excluding WINUSB.DLL), NOTICE / LICENSE and source.properties into `%LOCALAPPDATA%\AETHER TOOL`, and writes a content-fingerprinted SHA-256 manifest.
 - Composite tool resolution prefers the user-staged package and then checks the application-bundled package.
+- Windows USB discovery reads present PnP nodes and driver state, then identifies ADB, Fastboot and Qualcomm 9008 interfaces without installing or changing drivers.
+- Home, Device, Fastboot, EDL, Backup & History and Settings each show their own workspace. Device enumeration and QDL list are read-only.
+- Backup & History lets the user choose a local directory, save aggregate diagnostic reports and review saved reports. Reports omit device instance IDs and raw probe details; the app does not copy or restore personal files.
+- Settings can download pinned Platform-Tools 37.0.3 through the Tencent Cloud mainland mirror or import a local directory / ZIP; both paths use secure staging and executable SHA-256 checks.
 
 ## Deliberately not implemented
 
 - ADB/Fastboot/QDL vendor binaries are not included in this repository preview. The ADB/Fastboot manifest hashes are empty, which deliberately blocks execution.
-- Qualcomm 9008 USB enumeration and QDL communication are not connected.
+- QDL is limited to the read-only list operation. No Firehose programmer/device profiles are bundled, and no hardware compatibility has been verified.
 - No Firehose programmer/device profiles are bundled.
 - No partition reads or writes, flashing, erasing, booting, rebooting, GPT editing or XML execution is exposed.
 - No driver installation is performed by the application.
@@ -67,5 +84,5 @@ Parser, DeviceProbeService and ToolResolver unit tests are part of the Windows C
 2. Validate layout at 800×600, 1280×720, 1920×1080 and common 100%–200% DPI settings.
 3. Complete the pinned Windows Platform-Tools archive, dependency and per-component license audit before deciding whether to bundle any binaries.
 4. Validate the new local staging workflow on a clean Windows machine with a user-obtained official Platform-Tools folder; confirm real `adb devices -l` and `fastboot devices` output with physical devices.
-5. Add read-only device detail and durable backup catalog workflows.
-6. Keep EDL and device-specific programmer support visibly unavailable until a separately tested backend and profile set exist.
+5. Test the Windows PnP scan and imported ADB/Fastboot tools against physical devices; no compatible device was available during this implementation.
+6. Keep all device-changing actions unavailable until a separately reviewed and tested backend and device profile set exist.

@@ -7,20 +7,20 @@
 - Keep unsupported actions visibly disabled or marked as not implemented.
 
 ## Stage 2 — Device information and diagnostics
-- Add robust parsing and presentation of ADB device states.
-- Add driver and host-environment diagnostics without installing drivers.
-- Add device profile metadata and connection history.
-- Add structured, exportable diagnostic logs.
+- ADB/Fastboot read-only status parsing and independent probe handling are implemented.
+- Windows USB PnP classification and driver-state diagnostics are implemented without driver installation.
+- Physical-device validation and richer device profile metadata remain open.
+- Diagnostic reports can be saved locally and reviewed from history.
 
 ## Stage 3 — Backup catalog
-- Build a local backup index with file size, timestamp and SHA-256.
-- Verify existing backup files without modifying the connected device.
-- Record provenance and the tool/profile version used.
+- Local backup-directory selection and aggregate diagnostic report history are implemented.
+- Personal files and device contents are not copied or restored in this stage.
+- File-level backup indexing and SHA-256 verification remain future work.
 
 ## Stage 4 — Protocol workspace refinement
-- Complete Fastboot read-only environment and capability reporting.
-- Define an EDL device/profile model and validate programmer metadata.
-- Do not present an EDL/Firehose workflow as functional until its host backend, device profiles and validation are separately tested.
+- Fastboot devices-only probing and QDL list-only probing are implemented.
+- No partition, flash, erase, reboot, programmer or profile workflow is exposed.
+- Physical-device and device-profile validation remain future work.
 
 ## Release gates
 - Windows x64 CI succeeds.

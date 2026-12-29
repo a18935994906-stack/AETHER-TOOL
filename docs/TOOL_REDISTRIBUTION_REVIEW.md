@@ -7,6 +7,8 @@ Scope: Windows x64 host tools required for read-only device enumeration in AETHE
 
 Do not redistribute the complete Android SDK or copy the entire Platform-Tools archive blindly into AETHER TOOL. A minimal, pinned Platform-Tools payload may be technically feasible, but each executable, DLL and statically linked dependency must be mapped to its upstream component and applicable license before packaging. This is a technical engineering review, not legal advice.
 
+The Community application does not bundle or re-host Platform-Tools. It now offers a user-triggered download of the exact stable Windows 37.0.3 archive from the Tencent Cloud mainland mirror. The user must accept the Android SDK license in Settings first. The app pins the mirror URL, archive size and SHA-256, rejects redirects and stages only after the complete archive hash matches. Local ZIP and extracted-directory imports remain available. This technical review confirms byte identity with the recorded upstream package hash; it does not determine whether Tencent's mirror has separate authorization to serve the package.
+
 No ADB or Fastboot binaries are currently included in the preview. Their manifest hashes remain empty, so the application correctly reports that device scanning cannot run.
 
 ## Official source facts
@@ -26,9 +28,11 @@ No ADB or Fastboot binaries are currently included in the preview. Their manifes
 
 ## Interim local staging path
 
-A user-selected local Platform-Tools folder can be imported into `%LOCALAPPDATA%\\AETHER TOOL` for local validation. The application copies only `adb.exe`, `fastboot.exe`, adjacent DLLs (excluding `WINUSB.DLL`), `NOTICE` / `LICENSE` files and `source.properties`. It records a source version if supplied and generates SHA-256 values from the copied bytes.
+A pinned Platform-Tools ZIP downloaded from the Tencent Cloud mirror or a user-selected local ZIP / extracted folder can be imported into `%LOCALAPPDATA%\\AETHER TOOL` for local validation. The application copies only `adb.exe`, `fastboot.exe`, adjacent DLLs (excluding `WINUSB.DLL`), `NOTICE` / `LICENSE` files and `source.properties`. It records a source version if supplied and generates SHA-256 values from the copied bytes.
 
-This is a local user-supplied staging workflow, not a redistributed tool bundle and not proof of binary provenance. The user must obtain the files from a trusted official source. The program does not automatically download or authenticate the source archive. This path permits device testing while the public-bundle redistribution review remains open.
+ZIP import is restricted to files directly under the `platform-tools/` root. It rejects path traversal, duplicate names, symbolic links / reparse points, excessive entry counts and oversized archives or expanded content. Unneeded executables are not extracted.
+
+This is a local staging workflow, not a redistributed tool bundle. The downloaded archive is checked against a pinned package SHA-256 before import; local user-selected archives do not have the same archive-level provenance check. Per-file hashes protect staged bytes against later modification. This path permits device testing while the public-bundle redistribution review remains open.
 
 ## Proposed Windows payload
 
@@ -45,7 +49,7 @@ Do not include unrelated SDK utilities. Do not package Windows system DLLs such 
 
 ## Required release gate
 
-1. Pin the exact stable Platform-Tools version and the exact official Windows archive URL. Do not build against the moving “latest” download endpoint.
+1. Pin the exact stable Platform-Tools version, official upstream package identity and the Tencent Cloud mirror URL. Do not use the moving “latest” download endpoint.
 2. Obtain the archive and verify its digest against trustworthy upstream metadata or an independently reproducible source. Record the exact bytes and provenance in CI.
 3. Inspect PE imports and runtime loading behavior for adb.exe, fastboot.exe and every proposed DLL. Review static linking as well as dynamic imports.
 4. Map every shipped executable, DLL and linked dependency to source component, license type, required notice and redistribution obligations.
@@ -56,7 +60,7 @@ Do not include unrelated SDK utilities. Do not package Windows system DLLs such 
 
 ## Current blockers
 
-- The exact pinned Windows archive has not yet been retrieved and inspected in the AETHER TOOL build pipeline; the archive file list and digest remain unverified here.
+- The exact pinned Windows archive was downloaded from the Tencent Cloud mirror and its SHA-256 matched the recorded 37.0.3 Windows package hash. The archive file list and full native dependency closure still need review before any binary can be bundled.
 - The full dependency closure for the actual Windows binaries and every redistribution obligation have not yet been recorded.
-- No ADB or Fastboot binary is bundled; device scanning therefore remains unavailable in the preview.
+- No ADB or Fastboot binary is bundled; device scanning remains unavailable until the user completes the verified download or imports a local package.
 - No physical Windows device test has been completed.

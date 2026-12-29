@@ -158,7 +158,7 @@
                                         <StackPanel>
                                             <TextBlock Text="QUALCOMM EDL / 9008" FontSize="9" Opacity="0.5"/>
                                             <TextBlock Text="{Binding DataContext.EdlStatus, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="13" FontWeight="SemiBold" Margin="0,10,0,3" TextWrapping="Wrap"/>
-                                            <TextBlock Text="后端尚未接入" FontSize="10" Opacity="0.48"/>
+                                            <TextBlock Text="QDL 只读枚举" FontSize="10" Opacity="0.48"/>
                                         </StackPanel>
                                     </Border>
                                 </UniformGrid>
@@ -170,7 +170,8 @@
                                     <Border Grid.Column="0" Style="{StaticResource PanelStyle}" Margin="0,0,8,0">
                                         <StackPanel>
                                             <TextBlock Text="设备探测说明" FontSize="16" FontWeight="SemiBold"/>
-                                            <TextBlock Text="{Binding DataContext.ProbeDetails, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,18" Opacity="0.78"/>
+                                        <TextBlock Text="{Binding DataContext.ProbeDetails, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,18" Opacity="0.78"/>
+                                        <TextBlock Text="{Binding DataContext.UsbDeviceSummary, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="11" TextWrapping="Wrap" Foreground="#9CCAF4" Margin="0,0,0,12"/>
                                             <Separator Background="#304052" Margin="0,0,0,14"/>
                                             <TextBlock Text="安全边界" FontSize="11" FontWeight="SemiBold" Foreground="#9CCAF4"/>
                                             <TextBlock Text="当前预览仅执行工具校验与设备枚举，不会刷写、擦除、修改分区或重启设备。" FontSize="12" TextWrapping="Wrap" Margin="0,7,0,0" Opacity="0.78"/>
@@ -212,7 +213,9 @@
                                     <StackPanel>
                                         <TextBlock Text="连接诊断" FontSize="17" FontWeight="SemiBold"/>
                                         <TextBlock Text="{Binding DataContext.ProbeDetails, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="12" TextWrapping="Wrap" Margin="0,12,0,10" Opacity="0.78"/>
-                                        <TextBlock Text="设备未显示时，请检查 USB 数据线、设备授权状态及 Windows 驱动。驱动由用户自行安装。" FontSize="12" TextWrapping="Wrap" Opacity="0.65"/>
+                                        <TextBlock Text="{Binding DataContext.UsbDeviceSummary, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="12" TextWrapping="Wrap" Foreground="#9CCAF4" Margin="0,12,0,8"/>
+                                        <TextBlock Text="{Binding DataContext.UsbDeviceDetails, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="11" TextWrapping="Wrap" Opacity="0.72"/>
+                                        <TextBlock Text="设备未显示时，请检查 USB 数据线和设备授权状态。驱动状态由 Windows 只读读取；驱动由用户自行安装。" FontSize="12" TextWrapping="Wrap" Opacity="0.65" Margin="0,12,0,0"/>
                                     </StackPanel>
                                 </Border>
                             </Grid>
@@ -226,7 +229,9 @@
                                     <StackPanel>
                                         <TextBlock Text="Fastboot 环境识别" FontSize="17" FontWeight="SemiBold"/>
                                         <TextBlock Text="{Binding DataContext.FastbootStatus, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="14" Foreground="#9CCAF4" Margin="0,12,0,8" TextWrapping="Wrap"/>
-                                        <TextBlock Text="当前仅支持只读设备枚举，不会向设备发送刷写或重启命令。" FontSize="12" TextWrapping="Wrap" Opacity="0.75"/>
+                                        <TextBlock Text="{Binding DataContext.UsbDeviceSummary, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="12" TextWrapping="Wrap" Foreground="#9CCAF4" Margin="0,12,0,8"/>
+                                        <TextBlock Text="{Binding DataContext.UsbDeviceDetails, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="11" TextWrapping="Wrap" Opacity="0.72"/>
+                                        <TextBlock Text="ADB / Fastboot 命令只做只读设备枚举，不会发送刷写、擦除或重启命令。" FontSize="12" TextWrapping="Wrap" Opacity="0.75" Margin="0,12,0,0"/>
                                     </StackPanel>
                                 </Border>
                                 <Border Grid.Column="1" Style="{StaticResource PanelStyle}" Margin="8,0,0,0">
@@ -243,7 +248,9 @@
                                     <StackPanel VerticalAlignment="Center" MaxWidth="620">
                                         <TextBlock Text="Qualcomm EDL / 9008" FontSize="20" FontWeight="SemiBold"/>
                                         <TextBlock Text="{Binding DataContext.EdlStatus, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="14" Foreground="#E3B66A" Margin="0,12,0,8"/>
-                                        <TextBlock Text="当前版本尚未接入 USB 9008 枚举、QDL 通信、存储识别或 Firehose programmer 管理。此工作区暂不提供设备操作入口。" FontSize="12" TextWrapping="Wrap" Opacity="0.78"/>
+                                        <TextBlock Text="{Binding DataContext.UsbDeviceSummary, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="12" TextWrapping="Wrap" Foreground="#9CCAF4" Margin="0,12,0,8"/>
+                                        <TextBlock Text="{Binding DataContext.UsbDeviceDetails, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="11" TextWrapping="Wrap" Opacity="0.75"/>
+                                        <TextBlock Text="QDL 负责只读枚举；本页不会要求引导文件，也不会读取、写入、擦除或刷写分区。" FontSize="12" TextWrapping="Wrap" Opacity="0.78" Margin="0,12,0,0"/>
                                         <TextBlock Text="设备专用 programmer 必须按准确型号与硬件配置验证，不能作为通用工具随意套用。" FontSize="12" TextWrapping="Wrap" Opacity="0.62" Margin="0,12,0,0"/>
                                     </StackPanel>
                                 </Border>
@@ -256,16 +263,33 @@
                                 </Grid.RowDefinitions>
                                 <Border Style="{StaticResource PanelStyle}" Margin="0,0,0,14">
                                     <StackPanel>
-                                        <TextBlock Text="备份目录" FontSize="17" FontWeight="SemiBold"/>
-                                        <TextBlock Text="当前尚未生成备份记录。" FontSize="13" Margin="0,9,0,2"/>
-                                        <TextBlock Text="备份索引、文件元数据、SHA-256 完整性与历史记录将在后续版本接入。" FontSize="11" Opacity="0.62" TextWrapping="Wrap"/>
+                                        <TextBlock Text="本地报告与备份目录" FontSize="17" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding DataContext.BackupDirectoryPath, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="11" TextWrapping="Wrap" Margin="0,9,0,10" Opacity="0.72"/>
+                                        <WrapPanel>
+                                            <Button Content="选择本地目录" Click="ChooseBackupDirectory_Click" Style="{StaticResource ActionButtonStyle}" Padding="12,7"/>
+                                            <Button Content="打开目录" Click="OpenBackupDirectory_Click" Margin="8,0,0,0" Padding="12,7"/>
+                                            <Button Content="保存本次设备报告" Command="{Binding DataContext.SaveDeviceReportCommand, RelativeSource={RelativeSource AncestorType=Window}}" Margin="8,0,0,0" Padding="12,7"/>
+                                            <Button Content="刷新历史" Command="{Binding DataContext.RefreshReportsCommand, RelativeSource={RelativeSource AncestorType=Window}}" Margin="8,0,0,0" Padding="12,7"/>
+                                        </WrapPanel>
+                                        <TextBlock Text="{Binding DataContext.ReportStatus, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="11" TextWrapping="Wrap" Margin="0,10,0,0" Opacity="0.72"/>
+                                        <TextBlock Text="此处只管理本地目录与设备诊断报告；不会从手机复制个人文件或恢复数据。" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0" Opacity="0.56"/>
                                     </StackPanel>
                                 </Border>
                                 <Border Grid.Row="1" Style="{StaticResource PanelStyle}">
-                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                        <TextBlock Text="暂无备份项目" FontSize="16" FontWeight="SemiBold"/>
-                                        <TextBlock Text="执行并验证备份工作流后，记录才会显示在这里。" FontSize="12" Opacity="0.58" Margin="0,8,0,0"/>
-                                    </StackPanel>
+                                    <DataGrid ItemsSource="{Binding DataContext.Reports, RelativeSource={RelativeSource AncestorType=Window}}"
+                                              AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                                              HeadersVisibility="Column" GridLinesVisibility="None"
+                                              Background="Transparent" Foreground="#D9E3F0"
+                                              RowBackground="#192230" AlternatingRowBackground="#1D2938"
+                                              BorderThickness="0" FontSize="11" CanUserResizeColumns="True">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="保存时间" Binding="{Binding CreatedAt, StringFormat={}{0:yyyy-MM-dd HH:mm:ss}}" Width="155"/>
+                                            <DataGridTextColumn Header="设备状态" Binding="{Binding DeviceSummary}" Width="*"/>
+                                            <DataGridTextColumn Header="ADB" Binding="{Binding AdbStatus}" Width="190"/>
+                                            <DataGridTextColumn Header="Fastboot" Binding="{Binding FastbootStatus}" Width="190"/>
+                                            <DataGridTextColumn Header="EDL / 9008" Binding="{Binding EdlStatus}" Width="190"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
                                 </Border>
                             </Grid>
 
@@ -279,17 +303,30 @@
                                         <TextBlock Text="应用信息" FontSize="17" FontWeight="SemiBold"/>
                                         <TextBlock Text="版本：0.3.0 · Windows x64 Preview" FontSize="12" Margin="0,12,0,6"/>
                                         <TextBlock Text=".NET 10 / WPF · 自包含单文件发布" FontSize="12" Opacity="0.65"/>
-                                        <TextBlock Text="驱动由用户自行安装；当前不会自动联网下载工具。" FontSize="12" Opacity="0.65" Margin="0,12,0,0"/>
+                                        <TextBlock Text="驱动由用户自行安装；Platform-Tools 可通过腾讯云国内镜像获取，或从本地 ZIP / 目录导入。" FontSize="12" Opacity="0.65" Margin="0,12,0,0" TextWrapping="Wrap"/>
                                     </StackPanel>
                                 </Border>
                                 <Border Grid.Column="1" Style="{StaticResource PanelStyle}" Margin="8,0,0,0">
                                     <StackPanel>
                                         <TextBlock Text="工具完整性" FontSize="17" FontWeight="SemiBold"/>
                                         <TextBlock Text="{Binding DataContext.ToolPackageStatus, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="12" Margin="0,12,0,10" TextWrapping="Wrap"/>
-                                        <Button Content="选择 adb.exe 并导入同目录工具" Click="ImportTools_Click"
+                                        <TextBlock Text="{Binding DataContext.UsbDeviceSummary, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="11" TextWrapping="Wrap" Opacity="0.7" Margin="0,0,0,10"/>
+                                        <Button Content="从腾讯云国内镜像下载并导入 Platform-Tools 37.0.3" Click="DownloadToolsFromMirror_Click"
+                                                IsEnabled="{Binding DataContext.CanDownloadTools, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                Style="{StaticResource ActionButtonStyle}" HorizontalAlignment="Left"/>
+                                        <CheckBox Content="我已阅读并接受 Google Android SDK 许可协议"
+                                                  IsChecked="{Binding DataContext.HasAcceptedSdkLicense, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}"
+                                                  Margin="0,9,0,0" FontSize="11"/>
+                                        <TextBlock FontSize="11" Margin="0,3,0,10">
+                                            <Hyperlink Click="OpenSdkLicense_Click">查看 Google 许可协议与版本说明</Hyperlink>
+                                        </TextBlock>
+                                        <Button Content="从本地 ZIP 导入 Platform-Tools" Click="ImportToolsZip_Click"
                                                 IsEnabled="{Binding DataContext.CanImportTools, RelativeSource={RelativeSource AncestorType=Window}}"
                                                 Style="{StaticResource ActionButtonStyle}" HorizontalAlignment="Left"/>
-                                        <TextBlock Text="请选择从官方 Android Developers 来源自行取得并解压的 Platform-Tools 目录。程序会复制 adb.exe、fastboot.exe、相邻 DLL、NOTICE / LICENSE 和版本元数据到本机用户数据目录，不会联网下载，也不会将这些文件打入公开预览包。" FontSize="11" TextWrapping="Wrap" Opacity="0.7" Margin="0,12,0,0"/>
+                                        <Button Content="高级：从本地目录导入" Click="ImportTools_Click"
+                                                IsEnabled="{Binding DataContext.CanImportTools, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                Margin="0,8,0,0" Padding="12,7" HorizontalAlignment="Left"/>
+                                        <TextBlock Text="仅在勾选许可并点击下载后，程序才会访问腾讯云国内镜像中的固定 Windows 工具包；下载后比对固定 SHA-256，再使用安全 ZIP 导入流程。不会后台下载、检查更新或访问其他下载地址。本地 ZIP / 目录导入仍可离线使用。" FontSize="11" TextWrapping="Wrap" Opacity="0.7" Margin="0,12,0,0"/>
                                         <TextBlock Text="只导入可信来源的工具：这些本机可执行文件会在设备探测时运行。驱动仍由用户自行安装。" FontSize="11" TextWrapping="Wrap" Opacity="0.58" Margin="0,8,0,0"/>
                                     </StackPanel>
                                 </Border>
